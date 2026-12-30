@@ -611,3 +611,72 @@ function tone(m,at,d,v=.22){
 const turtle=(c,cls='')=>`<svg class="tt ${cls}" viewBox="0 0 128 84" style="--c:${c}" aria-hidden="true"><g class="f2"><path d="M42 54q-22 4-30 20q18 4 38-10z" fill="#5E9C6B"/><path d="M80 56q-4 16 6 24q12-8 8-26z" fill="#5E9C6B"/></g><path d="M20 52q-10 0-14 6q8 4 18 2z" fill="#7DBB84"/><path d="M88 46q6-22 22-20q14 2 14 15q0 12-13 14q-12 2-23 1z" fill="#7DBB84"/><circle cx="111" cy="37" r="5.500" fill="#fff"/><circle cx="112.500" cy="37.500" r="3" fill="#18242B"/><path d="M107 48q7 3 12-2" fill="none" stroke="#18242B" stroke-width="2" stroke-linecap="round"/><path d="M16 56Q18 14 56 12Q92 14 96 56Q56 68 16 56z" fill="var(--c)"/><path d="M16 56Q56 68 96 56l1 5Q56 74 15 61z" fill="#F4E3B2"/><path d="M44 24h24l9 15-9 15H44l-9-15z" fill="#fff" fill-opacity=".28"/><path d="M44 24l-7-6M68 24l8-5M35 39H19M77 39h16M44 54l-4 7M68 54l4 7" stroke="#fff" stroke-opacity=".4" stroke-width="3" fill="none"/><path d="M24 40Q30 20 54 17" stroke="#fff" stroke-opacity=".6" stroke-width="4" fill="none" stroke-linecap="round"/><g class="f1"><path d="M30 58q-18 6-20 22q18 0 32-16z" fill="#7DBB84"/><path d="M74 60q0 16 12 22q10-12 2-26z" fill="#7DBB84"/></g></svg>`;
 const TEAM=[['红队','빨강팀','#D9432F'],['蓝队','파랑팀','#1F6FC4'],['黄队','노랑팀','#D99400'],['紫队','보라팀','#7A4FB5']];
 const COL=['#D9432F','#1F6FC4','#D99400','#7A4FB5','#0E8A78','#C2417C','#6B7A1E','#A0522D','#3D4EA8','#E0702A','#2F8F3E','#5C6B73'];
+
+// ==================== only for the race: the shark and the chase music
+const SHARK_AT=30,SHARK_RUN=6;                                 // it appears after 30 s and reaches the start line 6 s later
+// where the shark is, 0 = start, 1 = sea; null = not there yet
+const sharkP=(st,t)=>{const s=+st.set.shark||0,a=(t-st.startAt)/1000;return!s||st.phase!=='race'||a<SHARK_AT?null:Math.min(1,(a-SHARK_AT-SHARK_RUN)/s/st.N)};
+const sharkSvg=()=>`<svg class="sh" viewBox="0 0 150 86" aria-hidden="true"><path d="M4 18Q22 28 32 44Q20 58 6 72Q26 70 42 58Z" fill="#4C6A7D"/><path d="M62 26Q66 8 58 2Q84 6 92 24Z" fill="#4C6A7D"/><path d="M28 47Q58 18 104 22Q134 26 147 44Q138 50 124 51L112 60Q122 66 120 68Q74 78 28 50Z" fill="#5D8096"/><path d="M40 55Q74 60 110 58Q122 66 120 68Q74 78 40 55Z" fill="#EEF4F6"/><path d="M112 58Q124 52 141 49Q132 62 119 67Z" fill="#A92A2A"/><path d="M114 57l4 6 4-8 4 6 4-8 4 4 2-6z" fill="#fff"/><path d="M80 58Q78 76 62 82Q66 68 66 58Z" fill="#4C6A7D"/><circle cx="117" cy="37" r="6" fill="#fff"/><circle cx="119" cy="38" r="3.200" fill="#16232A"/><path d="M107 29L124 34" stroke="#16232A" stroke-width="3.500" stroke-linecap="round"/><path d="M92 36Q87 44 91 52M99 36Q94 44 98 52" stroke="#3B5566" stroke-width="2.500" fill="none"/></svg>`;
+// ---------- chase music, written for this game and played by the browser's own synthesizer
+// D minor, 16-bar form. mood: 0 race, 1 the shark is out (faster, more drums), 2 last bar (one tone higher)
+function Chase(ac,dest){
+  const out=ac.createGain(),lim=ac.createDynamicsCompressor(),dry=ac.createGain(),wet=ac.createGain(),duck=ac.createGain();out.gain.value=0;
+  lim.threshold.value=-12;lim.ratio.value=6;lim.attack.value=.004;lim.release.value=.16;dry.connect(lim);duck.connect(lim);const sh=ac.createWaveShaper(),cu=new Float32Array(1025);for(let i=0;i<1025;i++){const x=(i-512)/512;cu[i]=Math.tanh(x*1.250)/Math.tanh(1.250)*.9}sh.curve=cu;const pre=ac.createGain();pre.gain.value=.62;lim.connect(pre).connect(sh).connect(out);out.connect(dest||ac.destination);
+  const nz=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),nd=nz.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
+  const ir=ac.createBuffer(2,ac.sampleRate*1.300|0,ac.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3)}
+  const cv=ac.createConvolver();cv.buffer=ir;const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=280;wet.gain.value=.2;wet.connect(hp).connect(cv).connect(lim);duck.connect(wet);
+  const F=m=>440*Math.pow(2,(m-69)/12);
+  const env=(g,t,a,v,d,s,r)=>{g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.setTargetAtTime(v*s,t+a,d);g.gain.setTargetAtTime(.0001,t+r,.035)};
+  function syn(t,m,len,v,o){                                    // detuned saws or squares through a filter with its own envelope
+    const g=ac.createGain(),f=ac.createBiquadFilter(),p=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();f.type='lowpass';f.Q.value=o.q||1;f.frequency.setValueAtTime(o.f*(o.e||1),t);f.frequency.setTargetAtTime(o.f,t,o.fd||.06);if(p.pan)p.pan.value=o.pan||0;
+    env(g,t,o.a||.004,v,o.d||.12,o.s==null?.5:o.s,len);(o.det||[-7,7]).forEach(c=>{const x=ac.createOscillator();x.type=o.w||'sawtooth';x.frequency.value=F(m);x.detune.value=c;x.connect(f);x.start(t);x.stop(t+len+.25)});f.connect(g).connect(p).connect(o.to||duck);
+  }
+  const noise=(t,len,v,type,fr,q,to)=>{const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nz;s.loop=true;f.type=type;f.frequency.value=fr;f.Q.value=q||.7;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+len);s.connect(f).connect(g).connect(to||dry);s.start(t,Math.random()*.6);s.stop(t+len+.02)};
+  const drop=(t,a,b,len,v,k)=>{const x=ac.createOscillator(),g=ac.createGain();x.frequency.setValueAtTime(a,t);x.frequency.exponentialRampToValueAtTime(b,t+k);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+len);x.connect(g).connect(dry);x.start(t);x.stop(t+len+.02)};
+  const kick=(t,v=1)=>{drop(t,165,47,.3,.5*v,.07);noise(t,.014,.4*v,'highpass',2500);duck.gain.setValueAtTime(.55,t);duck.gain.linearRampToValueAtTime(1,t+.15)};
+  const snare=(t,v=1)=>{drop(t,235,170,.12,.3*v,.05);noise(t,.17,.62*v,'bandpass',2100,.6);noise(t,.08,.34*v,'highpass',6000)};
+  const tom=(t,f,v=1)=>drop(t,f*1.700,f,.28,.6*v,.08),hat=(t,v,o)=>noise(t,o?.16:.035,v,'highpass',8200),crash=t=>{noise(t,1.500,.34,'highpass',4800);noise(t,.5,.1,'bandpass',3200,.5)};
+  // one chord for each bar: bass root and three upper notes
+  const CH=[[38,[62,65,69]],[38,[62,65,69]],[34,[62,65,70]],[36,[60,64,67]],[38,[62,65,69]],[41,[60,65,69]],[43,[62,67,70]],[33,[61,64,69]]];
+  const GAL=[1,0,.7,.7,1,0,.7,.7,1,0,.7,.7,1,.6,.8,.7],ARP=[0,1,2,1,3,2,1,2,0,1,2,1,3,2,4,2];
+  // the tune: [start in 16ths, length, note]
+  const TUNE=[[0,3,74],[3,3,77],[6,2,76],[8,8,74],[16,3,74],[19,3,77],[22,2,79],[24,8,81],[32,3,82],[35,3,81],[38,2,77],[40,8,74],[48,3,76],[51,3,79],[54,2,76],[56,8,72],
+    [64,3,81],[67,3,79],[70,2,77],[72,6,81],[78,2,79],[80,3,77],[83,3,76],[86,2,74],[88,6,77],[94,2,76],[96,3,74],[99,3,76],[102,2,77],[104,4,79],[108,4,82],[112,6,81],[118,2,79],[120,4,76],[124,4,73]];
+  let on=false,next=0,n=0,mood=0,want=0,vol=.8,tm=null;
+  function step(t,s16){
+    const k=n%16,bar=Math.floor(n/16),b8=bar%8,sec=Math.floor(bar/8)%2,[root,ch]=CH[b8],up=mood===2?2:0,hot=mood>0;
+    if(k===0){mood=want;if(b8===0)crash(t)}
+    // drums
+    if(k%4===0||hot&&(k===6||k===14)||k===10)kick(t,k%4?.7:1);
+    if(k===4||k===12)snare(t);if(hot&&(k===7||k===15))snare(t,.35);
+    hat(t,k%4===2?.26:.13+(k%2?0:.05),k%4===2&&!hot);
+    if(b8===7&&k>=8){tom(t,[150,150,125,125,100,100,80,80][k-8],.55+k*.03);if(k>=12)snare(t,.3+k*.03)}
+    if(b8===3&&k>=12)tom(t,[140,115,95,80][k-12],.6);
+    // galloping bass
+    if(GAL[k])syn(t,root+up+(k===14?12:0),s16*.85,.2*GAL[k],{f:620,e:4.500,q:3,fd:.05,d:.08,s:.45,det:[-5,5],to:duck});
+    if(k%4===0)syn(t,root+up-0,s16*3.200,.1,{w:'triangle',f:300,det:[0],s:.8});
+    // running strings
+    const c=[...ch,ch[0]+12,ch[1]+12],a=c[ARP[k]];syn(t,a+up,s16*.7,.12+(k%4?0:.05),{f:2600+(hot?900:0),e:2,q:.8,d:.05,s:.35,det:[-9,0,9],pan:k%2?.45:-.45});
+    // brass hits
+    if([0,3,6].includes(k)||hot&&(k===10||k===13))ch.forEach((m,i)=>syn(t,m+up-12,s16*(k===6?1.800:1.200),.1,{f:1200,e:3.200,q:.9,a:.01,d:.12,s:.4,det:[-8,8],pan:(i-1)*.3}));
+    // tune, from the second half of the form or as soon as the shark is out
+    if(sec||hot){const p=b8*16+k;TUNE.forEach(([st,l,m])=>{if(st===p){syn(t,m+up,s16*l*.92,.2,{f:3200,e:1.700,q:.7,a:.012,fd:.15,d:.3,s:.75,det:[-6,0,6]});syn(t,m+up-12,s16*l*.92,.07,{f:1500,e:1.500,a:.012,d:.3,s:.75,det:[-4,4],w:'square'})}})}
+    // danger: a tritone that swells under the shark
+    if(mood===1&&k%8===0){syn(t,root+up-0+6,s16*7,.1,{f:260,e:.6,fd:.4,a:.18,d:.4,s:.9,det:[-12,12]});}
+    if(mood===1&&b8%2===1&&k===8)for(let i=0;i<8;i++)noise(t+i*s16,s16*.9,.02+i*.012,'bandpass',1200+i*520,1.200);
+  }
+  function pump(){
+    if(!on||ac.state!=='running')return;if(next<ac.currentTime-.1)next=ac.currentTime+.06;
+    while(next<ac.currentTime+.45){const s16=60/(want===0?152:want===1?164:170)/4;step(next,s16);next+=s16;n++}
+  }
+  const fade=(v,s)=>{out.gain.cancelScheduledValues(ac.currentTime);out.gain.setTargetAtTime(v,ac.currentTime,s)};
+  return{
+    start(at=0){if(on)return;on=true;n=0;mood=want=0;next=ac.currentTime+.05+at;fade(vol,.01);clearInterval(tm);tm=setInterval(pump,60);pump()},
+    stop(){if(!on)return;on=false;clearInterval(tm);fade(0,.12)},
+    mood(m){want=m},volume(v){vol=v;if(on)fade(v,.05)},get on(){return on},
+    render(from,bars,m){want=mood=m;out.gain.value=vol;let t=0;n=from*16;const s16=60/(m===0?152:m===1?164:170)/4;for(let i=0;i<bars*16;i++){step(t,s16);t+=s16;n++}return t}   // for tests
+  };
+}
+// shark sounds
+function growl(ac){const t=ac.currentTime+.01,x=ac.createOscillator(),l=ac.createOscillator(),lg=ac.createGain(),f=ac.createBiquadFilter(),g=ac.createGain();x.type='sawtooth';x.frequency.setValueAtTime(52,t);x.frequency.linearRampToValueAtTime(88,t+.7);x.frequency.linearRampToValueAtTime(40,t+1.500);l.frequency.value=23;lg.gain.value=22;l.connect(lg).connect(x.frequency);f.type='lowpass';f.frequency.value=620;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.5,t+.25);g.gain.setTargetAtTime(.0001,t+1.050,.16);x.connect(f).connect(g).connect(ac.destination);x.start(t);l.start(t);x.stop(t+1.900);l.stop(t+1.900)}
+function chomp(ac){const t=ac.currentTime+.01;[0,.13].forEach(d=>{const n=ac.sampleRate*.09|0,b=ac.createBuffer(1,n,ac.sampleRate),q=b.getChannelData(0);for(let i=0;i<n;i++)q[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=d?700:1500;g.gain.value=1.100;s.connect(f).connect(g).connect(ac.destination);s.start(t+d);const x=ac.createOscillator(),h=ac.createGain();x.frequency.setValueAtTime(190,t+d);x.frequency.exponentialRampToValueAtTime(45,t+d+.13);h.gain.setValueAtTime(.55,t+d);h.gain.exponentialRampToValueAtTime(.001,t+d+.2);x.connect(h).connect(ac.destination);x.start(t+d);x.stop(t+d+.22)})}

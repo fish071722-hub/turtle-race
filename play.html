@@ -28,6 +28,13 @@ h1{font-size:34px;line-height:1.15}#nm{font-size:22px;min-height:56px;width:100%
 .trk .tk{flex:1;height:44px;border-radius:10px;background:linear-gradient(90deg,var(--sand) 90%,var(--sea) 90%);position:relative}
 .trk .tk .tt{position:absolute;width:52px;bottom:3px;transition:left .5s}
 .trk b{font-size:20px;white-space:nowrap}
+#rk{background:var(--c,var(--sea));color:#fff;border-radius:12px;padding:3px 16px;font-size:26px;line-height:1.2;text-align:center}#rk small{font-size:.6em;font-weight:600;opacity:.9}
+.trk .tk{height:60px;overflow:hidden}.trk .tk .o{position:absolute;bottom:3px;transition:left .5s;opacity:.92}.trk .tk .o .spr,.trk .tk .o .tt{position:static;width:42px}.trk .tk .o.me{z-index:3;opacity:1}.trk .tk .o.me .spr,.trk .tk .o.me .tt{width:70px}.trk .tk .o.me::after{content:'';position:absolute;left:0;right:0;bottom:-2px;height:4px;border-radius:2px;background:var(--c)}
+.trk .tk .sk{position:absolute;bottom:2px;height:46px;z-index:4;transform:translateX(-85%);transition:left .4s linear}.sh{height:100%;width:auto;display:block}
+.trk.near .tk{outline:4px solid var(--bad);animation:nr .5s infinite alternate}@keyframes nr{to{outline-color:#FFB3A6}}
+#tp{list-style:none;margin:8px 0 0;padding:0;display:flex;gap:8px;overflow:hidden}#tp li{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:2px 12px 2px 0;font-weight:700;font-size:16px;overflow:hidden;white-space:nowrap}#tp li>b{align-self:stretch;display:grid;place-content:center;min-width:30px;background:var(--c);color:#fff}#tp li.me{border:3px solid var(--c)}#tp li.dead{opacity:.55;text-decoration:line-through}#tp .spr,#tp .tt{width:44px;flex:none}
+#nts{display:grid;gap:6px;flex:none;align-self:center}#nts button{min-height:38px;padding:2px 12px;font-size:15px;line-height:1.15}#nts [aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+@media(max-width:900px){.bar{flex-direction:column;align-items:stretch;gap:4px}#nts{grid-template-columns:repeat(3,1fr);align-self:stretch}#nts button{padding:2px 4px;font-size:14px}#tp li:nth-child(n+4){display:none}#rk{font-size:20px;padding:3px 10px}}
 .bar{display:flex;gap:14px;align-items:flex-end}
 #sc{display:block;flex:1;width:100%}
 .work{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;align-items:start}
@@ -39,8 +46,9 @@ h1{font-size:34px;line-height:1.15}#nm{font-size:22px;min-height:56px;width:100%
 @media(max-width:900px){#fb{margin-top:0}}
 @media(orientation:landscape) and (max-height:520px){
 #game{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);grid-template-rows:auto auto auto minmax(0,1fr);gap:2px 12px;height:100vh;height:100dvh;padding:4px 10px;max-width:none}
-#game .trk{grid-column:1/-1}.trk .tk{height:30px}.trk .tk .tt,.trk .tk .spr{width:40px}.trk b{font-size:15px}#game .bar{grid-column:1;max-height:46vh;overflow:auto}#game .tl{grid-column:1;margin:2px 0;gap:4px}.tl button{min-height:38px;padding:2px 8px}.tl svg{width:24px;height:24px}.tl button .k{display:none}.tl .gr>.k{display:none}.tl button[data-t] span{display:none}
+#game .trk{grid-column:1/-1}#tp{display:none}.trk .tk{height:34px}.trk .tk .o .spr,.trk .tk .o .tt{width:24px}.trk .tk .o.me .spr,.trk .tk .o.me .tt{width:42px}.trk .tk .sk{height:32px}.trk b{font-size:15px}#rk{font-size:17px;padding:2px 10px}#nts button{min-height:32px;font-size:13px}#game .bar{grid-column:1;max-height:52vh;overflow:auto}#game .tl{grid-column:1;margin:2px 0;gap:4px}.tl button{min-height:38px;padding:2px 8px}.tl svg{width:24px;height:24px}.tl button .k{display:none}.tl .gr>.k{display:none}.tl button[data-t] span{display:none}
 #game .work{display:contents}#game #roll{grid-column:2;grid-row:2/5}#fb{grid-column:1;margin:0;padding:8px 12px;gap:4px;overflow:auto;font-size:14px;align-content:start}#fb h2{font-size:16px}}
+@media(max-width:600px){.trk{flex-wrap:wrap;justify-content:space-between;gap:6px 10px}.trk .tk{order:3;flex:1 0 100%}#tp{gap:5px}#tp li{flex:1 1 0;font-size:13px;gap:4px;padding-right:6px}#tp li span{overflow:hidden;text-overflow:ellipsis}#tp li>b{min-width:22px}#tp .spr,#tp .tt{width:30px}}
 .turn{display:none}@media(orientation:portrait) and (max-width:600px){.turn{display:block}}
 #cd{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;background:rgba(15,127,156,.94);color:#fff;text-align:center;font-size:24px}#cd b{font-size:200px;line-height:1}
 #net{position:fixed;left:0;right:0;bottom:0;background:var(--bad);color:#fff;text-align:center;padding:10px;z-index:10}
@@ -61,7 +69,8 @@ h1{font-size:34px;line-height:1.15}#nm{font-size:22px;min-height:56px;width:100%
 <section id="over" hidden><div class="panel" id="op"></div></section>
 <main id="game" hidden>
 <div class="trk"><b id="me"></b><div class="tk" id="tk"></div><b id="rk"></b></div>
-<div class="bar"><svg id="sc" role="img" aria-label="乐谱 악보"></svg></div>
+<ol id="tp" aria-label="名次 순위"></ol>
+<div class="bar"><svg id="sc" role="img" aria-label="乐谱 악보"></svg><div id="nts" role="group" aria-label="乐谱显示 악보 표기"></div></div>
 <div class="tl" id="tl"></div>
 <div class="work"><div id="roll"></div><aside id="fb" aria-live="polite"></aside></div>
 </main>
@@ -73,7 +82,7 @@ const KEY='turtle-race-2';document.head.append(Object.assign(document.createElem
 const store={get(){try{return JSON.parse(sessionStorage.getItem(KEY))||{}}catch(e){return{}}},set(o){try{sessionStorage.setItem(KEY,JSON.stringify(o))}catch(e){}}};
 let my=store.get(),seqR=null,seq=null,st=null,ver=-1,off=0,fails=0,seenMe=false;
 if(!my.id)my.id=Math.random().toString(36).slice(2,10)+Date.now().toString(36);
-const opt=Object.assign({lang:'both',oct:0,snd:1,nota:''},my.opt);
+const opt=Object.assign({lang:'both',oct:0,snd:1,nota:'',mus:0},my.opt);
 const keep=()=>store.set({...my,opt,g});
 const now=()=>Date.now()+off,WEB=location.protocol==='https:';
 // ---------- network: messages go out in order and are retried
@@ -103,11 +112,12 @@ function change(){
   if(st.phase==='lobby'){g=null;keep();waitView(p);return}
   if(st.phase==='end'){overView(p);return}
   if(!g||g.race!==st.race){g={race:st.race,i:Math.floor(p.done||0),notes:[]};keep();load()}
-  else if((p.done||0)>g.i){g.i=p.done;g.notes=[];load()}
+  else if(!g.free&&(p.done||0)>g.i){g.i=p.done;g.notes=[];load()}
   else if(!A)load();
-  if(fin(p)){overView(p);return}
-  if($('game').hidden){show('game');draw(true)}count();head(p);
+  if(fin(p)||dead(p)&&!g.free){overView(p);return}
+  if($('game').hidden||NOTA!==nota()){show('game');draw(true)}count();head(p);
 }
+const dead=p=>st.set.mode==='team'?!!st.tdead&&st.tdead[p.tm]!=null:p.dead!=null;
 const fin=p=>st.set.mode==='team'?st.tfin&&st.tfin[p.tm]!=null:p.fin!=null;
 function waitView(p,late){
   show('wait');$('cd').hidden=true;const t=st.set.mode==='team'&&TEAM[p.tm];
@@ -116,14 +126,14 @@ function waitView(p,late){
   (t&&st.set.pick&&!late?`<div class="teams">${TEAM.slice(0,st.set.teams).map((x,i)=>`<button data-tm="${i}" aria-pressed="${i===p.tm}" style="background:${x[2]}">${T(x[0],x[1])}</button>`).join('')}</div>`:'')+`<p class="two turn">${T('手机横过来，画起来更方便。','휴대폰은 가로로 돌리면 그리기 편합니다.')}</p>`+opts();
   if(wv!==h){wv=h;$('wp').innerHTML=h}face($('wp').firstChild,p);
 }
-const opts=()=>`<div class="opt"><select data-o="lang" aria-label="语言 언어"><option value="both">中文 + 한국어</option><option value="zh">中文</option><option value="ko">한국어</option></select><select data-o="oct" aria-label="中央 C 가운데 도"><option value="0">中央 C = C3</option><option value="1">中央 C = C4</option></select><select data-o="nota" aria-label="乐谱 악보 표기"><option value="">乐谱：跟老师一样 / 선생님과 같게</option><option value="staff">五线谱 오선보</option><option value="both">五线谱 + 简谱 / 오선보 + 숫자보</option><option value="num">只有简谱 숫자보만</option></select><select data-o="snd" aria-label="声音 소리"><option value="1">声音 소리 ON</option><option value="0">声音 소리 OFF</option></select></div>`.replace(/<select data-o="(\w+)"([\s\S]*?)<\/select>/g,(m,k)=>m.replace(`value="${opt[k]}"`,`value="${opt[k]}" selected`));
+const opts=()=>`<div class="opt"><select data-o="lang" aria-label="语言 언어"><option value="both">中文 + 한국어</option><option value="zh">中文</option><option value="ko">한국어</option></select><select data-o="oct" aria-label="中央 C 가운데 도"><option value="0">中央 C = C3</option><option value="1">中央 C = C4</option></select><select data-o="nota" aria-label="乐谱 악보 표기"><option value="">乐谱：跟老师一样 / 선생님과 같게</option><option value="staff">五线谱 오선보</option><option value="both">五线谱 + 简谱 / 오선보 + 숫자보</option><option value="num">只有简谱 숫자보만</option></select><select data-o="snd" aria-label="声音 소리"><option value="1">声音 소리 ON</option><option value="0">声音 소리 OFF</option></select><select data-o="mus" aria-label="比赛音乐 경기 음악"><option value="0">这台电脑的音乐 이 기기 음악 OFF</option><option value="1">这台电脑的音乐 이 기기 음악 ON</option></select></div>`.replace(/<select data-o="(\w+)"([\s\S]*?)<\/select>/g,(m,k)=>m.replace(`value="${opt[k]}"`,`value="${opt[k]}" selected`));
 const place=p=>{const rk=st.rank||[];return st.set.mode==='team'?rk.indexOf(p.tm)+1:rk.indexOf(p.id)+1};
 function overView(p){
-  show('over');$('cd').hidden=true;const r=place(p),t=st.set.mode==='team'&&TEAM[p.tm],f=fin(p),e=p.err||{};
-  const h=`<div class="fc"></div><h1 class="two">${f?T('到大海了！','바다에 도착했습니다!'):T('比赛结束','경기가 끝났습니다')}</h1>`+
+  show('over');$('cd').hidden=true;const r=place(p),t=st.set.mode==='team'&&TEAM[p.tm],f=fin(p),e=p.err||{},d=!f&&dead(p),go=st.phase!=='end';
+  const h=`<div class="fc"></div><h1 class="two">${d&&go?T('被鲨鱼吃掉了！','상어에게 잡아먹혔습니다!'):f?T('到大海了！','바다에 도착했습니다!'):T('比赛结束','경기가 끝났습니다')}</h1>`+
   `<h2>${t?`<span style="color:${t[2]}">${T(t[0],t[1])}</span> `:''}${T(`第 ${r} 名`,`${r}등`)}</h2><p>${T(`完成 ${p.done||0} 小节`,`${p.done||0}마디 완성`)}</p>`+
-  `<p class="two">${T(`错误：音高 ${e.pitch||0}，长度 ${e.len||0}，位置 ${e.pos||0}`,`틀린 횟수: 음높이 ${e.pitch||0}, 길이 ${e.len||0}, 시작 위치 ${e.pos||0}`)}</p>`+(st.phase==='end'?'':`<p class="two">${T('请看大屏幕，给大家加油。','큰 화면을 보며 다른 거북이를 응원해 주세요.')}</p>`);
-  if(ov!==h){ov=h;$('op').innerHTML=h}face($('op').firstChild,p,f);
+  `<p class="two">${T(`错误：音高 ${e.pitch||0}，长度 ${e.len||0}，位置 ${e.pos||0}`,`틀린 횟수: 음높이 ${e.pitch||0}, 길이 ${e.len||0}, 시작 위치 ${e.pos||0}`)}</p>`+(d&&go?`<button class="main" data-free="1">${T('继续练习（不算名次）','계속 연습하기 (등수에는 안 들어갑니다)')}</button>`:'')+(go?`<p class="two">${T('请看大屏幕，给大家加油。','큰 화면을 보며 다른 거북이를 응원해 주세요.')}</p>`:'');
+  if(ov!==h){ov=h;$('op').innerHTML=h}if(d&&go){if(!$('op').querySelector('.fc .sh'))$('op').firstChild.innerHTML=`<div style="height:130px">${sharkSvg()}</div>`}else face($('op').firstChild,p,f);
 }
 let ct=null;
 function count(){
@@ -133,13 +143,33 @@ function count(){
 }
 const live=()=>st&&st.phase==='race'&&now()>=st.startAt&&!flash;
 const frac=()=>flash?0:Q&&Q.total?Math.min(.95,Q.right/Q.total):0;
-function head(p){
-  const N=st.N,pct=Math.min(1,(g.i+frac())/N);
-  if(!$('tk').firstChild||$('tk').dataset.c!==p.c+p.ci){$('tk').dataset.c=p.c+p.ci;const u=M3&&World3D.sprite(p.c,p.ci||0);$('tk').innerHTML=u?`<div class="spr" style="background-image:url(${u})"></div>`:turtle(p.c,'run')}
-  $('tk').firstChild.style.left=`calc(${pct*92}% - ${pct*20}px)`;
-  $('me').innerHTML=st.set.mode==='team'?`<span style="color:${TEAM[p.tm][2]}">${T(...TEAM[p.tm])}</span> · ${g.i+1}`:`${Math.min(g.i+1,N)} / ${N} <span class="z">小节</span><span class="k">마디</span>`;
-  const r=place(p);$('rk').innerHTML=r?T(`第 ${r} 名`,`${r}등`):'';
+// everyone's little turtle on the strip, my place, and the first few names
+const pic=(c,ci)=>{const u=M3&&World3D.sprite(c,ci||0);return u?`<div class="spr" style="background-image:url(${u})"></div>`:turtle(c,'run')};
+function runners(){
+  const tm=st.set.mode==='team',pl=st.players.filter(p=>!p.wait);
+  return tm?(st.rank||[]).map(t=>({id:'t'+t,n:T(TEAM[t][0],TEAM[t][1]),c:TEAM[t][2],ci:t,p:st.tfin[t]!=null?1:Math.min(.985,pl.filter(p=>p.tm===t).reduce((q,p)=>q+p.done+(p.f||0),0)/(st.N*Math.max(1,st.size[t]||0))),dead:st.tdead&&st.tdead[t]!=null})):
+    (st.rank||[]).map(id=>pl.find(p=>p.id===id)).filter(Boolean).map(p=>({id:p.id,n:esc(p.n),c:p.c,ci:p.ci,p:p.fin!=null?1:Math.min(.985,(p.done+(p.f||0))/st.N),dead:p.dead!=null}));
 }
+let myP=0;
+function head(p){
+  const N=st.N,tm=st.set.mode==='team',L=runners(),me=tm?'t'+p.tm:p.id,tk=$('tk'),key=(M3?1:0)+L.map(x=>x.id+x.c+x.ci).sort().join(),lf=q=>`calc(${q*90}% - ${q*16}px)`;
+  if(tk.dataset.k!==key){tk.dataset.k=key;tk.innerHTML=L.map(x=>`<div class="o" data-r="${x.id}" style="--c:${x.c}">${pic(x.c,x.ci)}</div>`).join('')+`<div class="sk" hidden>${sharkSvg()}</div>`}
+  L.forEach(x=>{const e=tk.querySelector(`[data-r="${x.id}"]`),mine=x.id===me;if(!e)return;if(mine){if(!tm&&!g.free)x.p=Math.max(x.p,Math.min(1,(g.i+frac())/N));myP=x.p}e.className='o'+(mine?' me':'');e.hidden=!!x.dead;e.style.left=lf(x.p)});
+  $('me').innerHTML=g.free?T('自由练习','자유 연습'):tm?`<span style="color:${TEAM[p.tm][2]}">${T(...TEAM[p.tm])}</span> · ${g.i+1}`:`${Math.min(g.i+1,N)} / ${N} <span class="z">小节</span><span class="k">마디</span>`;
+  const r=place(p),rk=$('rk');rk.style.setProperty('--c',tm?TEAM[p.tm][2]:p.c);rk.hidden=!r;rk.innerHTML=T(`第 ${r} 名`,`${r}등`)+` <small>/ ${L.length}</small>`;
+  const show=L.slice(0,5),h=(show.some(x=>x.id===me)?show:[...L.slice(0,4),...L.filter(x=>x.id===me)]).map(x=>`<li class="${x.id===me?'me':''} ${x.dead?'dead':''}" style="--c:${x.c}"><b>${L.indexOf(x)+1}</b>${pic(x.c,x.ci)}<span>${x.n}</span></li>`).join('');if($('tp').dataset.h!==h){$('tp').dataset.h=h;$('tp').innerHTML=h}
+  chase();
+}
+function chase(){                                              // the shark on the strip moves by the clock, not only when news comes in
+  if(!st||$('game').hidden)return;const e=$('tk').querySelector('.sk'),q=sharkP(st,now());if(!e)return;e.hidden=q==null;if(q!=null){const a=Math.max(0,q);e.style.left=`calc(${a*90}% - ${a*16}px + 14px)`}
+  document.querySelector('.trk').classList.toggle('near',q!=null&&!g.free&&myP-q<.6/st.N&&myP<1);
+}
+// music on this device, for students who are not in the room with the big screen
+let CHM=null;
+function musicStep(){const run=+opt.mus&&st&&st.phase==='race'&&now()>=st.startAt&&!$('game').hidden;if(run&&ctx()){CHM=CHM||Chase(AC);if(!CHM.on){CHM.volume(.45);CHM.start()}CHM.mood(sharkP(st,now())!=null?1:0)}else if(CHM&&CHM.on)CHM.stop()}
+setInterval(()=>{chase();musicStep()},300);
+function noteBtns(){const v=nota(),h=[['staff','五线谱','오선보'],['both','两种','둘 다'],['num','简谱','숫자보']].map(x=>`<button data-nt="${x[0]}" aria-pressed="${v===x[0]}">${T(x[1],x[2])}</button>`).join('');if($('nts').dataset.h!==h){$('nts').dataset.h=h;$('nts').innerHTML=h}}
+$('nts').onclick=e=>{const b=e.target.closest('[data-nt]');if(!b)return;opt.nota=b.dataset.nt;keep();draw(true)};
 const nota=()=>opt.nota||st.set.nota||'staff',shut=()=>lock>now()?`<div class="lock"><p>${T('海龟缩进壳里了','거북이가 등딱지에 숨었습니다')} ${Math.ceil((lock-now())/1000)}</p></div>`:'';
 const R=new Roll($('tl'),$('roll'),{
   get bars(){return A?[A]:[]},notes:()=>notes,set:(i,l)=>{notes=l;g.notes=l},res:()=>Q,shown:()=>true,can:()=>live()&&lock<=now(),rejudge:()=>{Q=judge(A,notes)},
@@ -149,7 +179,7 @@ function load(){
   A=seq[g.i%seq.length];notes=g.notes||[];msg=null;flash=false;lock=0;Q=judge(A,notes);const sn=R.snap,tl=R.tool;R.fixed=!!st.set.fixed;R.setup();if(R.trip&&sn===4)R.snap=4;if(!R.fixed)R.tool=tl;R.len=st.set.kind==='chord'?A.n[0][1]:12;R.v=[0];
   if(!$('game').hidden)draw(true);
 }
-const prog=()=>send({type:'prog',r:g.race,d:g.i,f:Math.round(frac()*100)/100});
+const prog=()=>g.free||send({type:'prog',r:g.race,d:g.i,f:Math.round(frac()*100)/100});
 function info(){
   const f=$('fb');f.className='';if(!A)return;
   if(flash){f.className='ok';f.innerHTML=`<h2 class="two">${T('正确！海龟向前跑','맞았습니다! 거북이가 앞으로 갑니다')}</h2>`;return}
@@ -160,27 +190,28 @@ function info(){
   f.innerHTML=`<h2 class="two">${T(`${Q.right} / ${Q.total} 个音`,`${Q.total}개 중 ${Q.right}개`)}</h2><p class="two">${T('看乐谱，把这一小节画出来。全部画对，就进入下一小节。','악보를 보고 이 마디를 그리세요. 다 맞으면 다음 마디로 넘어갑니다.')}</p>`+(A.k?`<p class="two">${T(...keyWords(A.k))}</p>`:'')+(R.trip?`<p class="two">${T('三连音请用 1/12 网格。','셋잇단음표는 1/12 그리드로 그리세요.')}</p>`:'');
 }
 function draw(full){
-  if(!A||$('game').hidden)return;NOTA=nota();
+  if(!A||$('game').hidden)return;NOTA=nota();noteBtns();
   if(live()||flash)drawSys($('sc'),[{b:A,i:0,res:Q,on:true}],{nota:NOTA,names:st.set.names,max:14,marks:true});
   if(full===true){R.tools();R.grid()}R.paint(shut());R.ar.style.background=flash?'#DFEFE9':'';info();const p=mine();if(p&&g)head(p);
 }
 function changed(i,n,scored){
   const was=Q.right;Q=judge(A,notes);g.notes=notes;msg=null;const k=scored&&n?Q.J.get(n.id).k:[];
-  if(k.length){k.forEach(x=>send({type:'err',r:g.race,i:g.i%seq.length,k:x==='dup'?'pos':x}));const s=st.set.mode==='team'?0:+st.set.pen;if(s){lock=now()+s*1000;clearInterval(lt);lt=setInterval(()=>{if(!R.drag)R.paint(shut());if(lock<=now())clearInterval(lt)},200)}}
+  if(k.length&&!g.free){k.forEach(x=>send({type:'err',r:g.race,i:g.i%seq.length,k:x==='dup'?'pos':x}));const s=st.set.mode==='team'?0:+st.set.pen;if(s){lock=now()+s*1000;clearInterval(lt);lt=setInterval(()=>{if(!R.drag)R.paint(shut());if(lock<=now())clearInterval(lt)},200)}}
   if(Q.done&&A.n.length){done();return}if(Q.right!==was)prog();keep();draw();
 }
 async function done(){
-  flash=true;R.sel=null;const i=g.i,race=g.race;g.i++;g.notes=[];keep();prog();draw();$('tk').classList.add('hop');setTimeout(()=>$('tk').classList.remove('hop'),350);
+  flash=true;R.sel=null;const i=g.i,race=g.race;g.i++;g.notes=[];keep();prog();draw();const mo=$('tk').querySelector('.me');if(mo){mo.classList.add('hop');setTimeout(()=>mo.classList.remove('hop'),350)}
   if(+opt.snd&&ctx())[72,76,79].forEach((m,j)=>tone(m,AC.currentTime+.02+j*.09,.16,.18));
   await later(750);if(g&&g.race===race&&g.i===i+1)load();
 }
 document.addEventListener('keydown',e=>{if(!$('game').hidden)R.key(e)});
+$('op').addEventListener('click',e=>{if(e.target.closest('[data-free]')&&g&&st.phase==='race'){g.free=1;g.notes=[];keep();show('game');if(!A)load();else load();draw(true)}});
 $('fb').addEventListener('click',e=>{if(e.target.closest('[data-empty]')&&live()&&lock<=now()&&!notes.length&&!A.n.length)done()});
 // ---------- 3D turtle on the waiting pages, a running picture in the strip; the flat drawing stays when 3D is not possible
 let M3=null,mc=null,wv='',ov='';
 function face(el,p,swim){if(M3){if(mc.parentNode!==el)el.replaceChildren(mc);M3.show(p.c,p.ci||0,swim)}else el.innerHTML=turtle(p.c,'run')}
 const js=u=>new Promise((y,n)=>{const e=document.createElement('script');e.src=u;e.onload=y;e.onerror=n;document.head.append(e)});
-(async()=>{try{await js('three.min.js');await js('world.js');if(!window.World3D)return;mc=document.createElement('canvas');mc.className='m3';M3=World3D.mini(mc);if(!M3)return;wv=ov='';if(!$('join').hidden)face($('jt'),{c:'#0E8A78',ci:4});$('tk').innerHTML='';if(st)change()}catch(e){}})();
+(async()=>{try{await js('three.min.js');await js('world.js');if(!window.World3D)return;mc=document.createElement('canvas');mc.className='m3';M3=World3D.mini(mc);if(!M3)return;wv=ov='';if(!$('join').hidden)face($('jt'),{c:'#0E8A78',ci:4});$('tk').dataset.k='';if(st)change()}catch(e){}})();
 // ---------- joining
 $('jt').innerHTML=turtle('#0E8A78','run');$('nm').value=my.name||'';
 $('jf').onsubmit=e=>{e.preventDefault();const n=$('nm').value.trim();if(!n)return;ctx();my.name=n;keep();$('jm').innerHTML=T('正在进入……','입장하는 중입니다');send({type:'join',name:n})};

@@ -7,7 +7,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
 DIR = os.path.dirname(os.path.abspath(__file__))
-FILES = {'/': ('play.html', 'text/html'), '/host': ('host.html', 'text/html'), '/core.js': ('core.js', 'text/javascript'), '/qrcode.js': ('qrcode.js', 'text/javascript'), '/practice': ('practice.html', 'text/html'), '/world.js': ('world.js', 'text/javascript'), '/three.min.js': ('three.min.js', 'text/javascript')}
+FILES = {'/': ('play.html', 'text/html'), '/host': ('host.html', 'text/html'), '/core.js': ('core.js', 'text/javascript'), '/qrcode.js': ('qrcode.js', 'text/javascript'), '/demo': ('demo.html', 'text/html'), '/practice': ('practice.html', 'text/html'), '/world.js': ('world.js', 'text/javascript'), '/three.min.js': ('three.min.js', 'text/javascript')}
 now = lambda: int(time.time() * 1000)
 BOOT, LOCK = now(), threading.Lock()
 KEY = os.environ.get('HOST_KEY', '').strip()
@@ -52,7 +52,7 @@ class H(BaseHTTPRequestHandler):
     def out(self, code, typ, b, extra=(), keep=False):
         b = b if isinstance(b, bytes) else b.encode()
         self.send_response(code)
-        for k, v in (('Content-Type', typ + '; charset=utf-8'), ('Content-Length', str(len(b))), ('Cache-Control', 'public, max-age=604800' if keep else 'no-store'), ('X-Content-Type-Options', 'nosniff'), ('Connection', 'close'), *extra):
+        for k, v in (('Content-Type', typ + ('; charset=utf-8' if typ[:5] in ('text/', 'appli') else '')), ('Content-Length', str(len(b))), ('Cache-Control', 'public, max-age=604800' if keep else 'no-store'), ('X-Content-Type-Options', 'nosniff'), ('Connection', 'close'), *extra):
             self.send_header(k, v)
         self.end_headers(); self.wfile.write(b)
 
@@ -99,6 +99,11 @@ class H(BaseHTTPRequestHandler):
                     r = {'now': t, 'boot': BOOT, 'v': D['v'], 'n': D['n'], 'm': [m for m in D['msg'] if m['n'] > a], 'seen': {k: t - x for k, x in D['seen'].items()}}
             return self.out(200, J, json.dumps(r))
         if path == '/host' and not local and not KEY: return self.out(403, 'text/plain', 'Main computer only / 메인 컴퓨터에서만 열 수 있습니다 / 只能在主电脑上打开')
+        a = re.match(r'/art/([a-z0-9_]+)\.(webp|mp3)$', path)     # pictures and sound
+        if meth == 'GET' and a:
+            f = os.path.join(DIR, 'art', f'{a[1]}.{a[2]}')
+            if not os.path.isfile(f): return self.out(404, 'text/plain', 'Not found')
+            with open(f, 'rb') as h: return self.out(200, {'webp': 'image/webp', 'mp3': 'audio/mpeg'}[a[2]], h.read(), (), True)
         if meth == 'GET' and path in FILES:
             b, z = packed(FILES[path][0]); gz = 'gzip' in (self.headers.get('Accept-Encoding') or '')
             return self.out(200, FILES[path][1], z if gz else b, (('Content-Encoding', 'gzip'), ('Vary', 'Accept-Encoding')) if gz else (), path == '/three.min.js')

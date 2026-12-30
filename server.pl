@@ -6,7 +6,7 @@ use IO::Socket::INET; use IO::Select; use Time::HiRes qw(time); use File::Basena
 use POSIX (); use Errno qw(EAGAIN EWOULDBLOCK EINTR);
 $SIG{PIPE} = 'IGNORE'; $| = 1;
 my $dir = dirname(abs_path($0));
-my %file = ('/' => ['play.html','text/html'], '/host' => ['host.html','text/html'], '/core.js' => ['core.js','text/javascript'], '/qrcode.js' => ['qrcode.js','text/javascript'], '/practice' => ['practice.html','text/html'], '/world.js' => ['world.js','text/javascript'], '/three.min.js' => ['three.min.js','text/javascript']);
+my %file = ('/' => ['play.html','text/html'], '/host' => ['host.html','text/html'], '/core.js' => ['core.js','text/javascript'], '/qrcode.js' => ['qrcode.js','text/javascript'], '/demo' => ['demo.html','text/html'], '/practice' => ['practice.html','text/html'], '/world.js' => ['world.js','text/javascript'], '/three.min.js' => ['three.min.js','text/javascript']);
 my $boot = int(time * 1000);
 my ($state, $ver, $n, @msg, %seen) = ('null', 0, 0); my $seq = 'null';
 my $NOOPEN = grep { $_ eq '--no-open' } @ARGV;
@@ -42,7 +42,7 @@ sub drop { my $s = shift; $rd->remove($s); $wr->remove($s); delete $c{fileno $s}
 sub reply {
   my ($s, $code, $type, $body, $keep) = @_;
   my $o = $c{fileno $s};
-  $o->{out} = "HTTP/1.1 $code\r\nContent-Type: $type; charset=utf-8\r\nContent-Length: " . length($body) . "\r\nCache-Control: " . ($keep ? 'public, max-age=604800' : 'no-store') . "\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n" . $body;
+  $o->{out} = "HTTP/1.1 $code\r\nContent-Type: $type" . ($type =~ /^(?:text|application)/ ? '; charset=utf-8' : '') . "\r\nContent-Length: " . length($body) . "\r\nCache-Control: " . ($keep ? 'public, max-age=604800' : 'no-store') . "\r\nX-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n" . $body;
   $rd->remove($s); $wr->add($s);
 }
 sub handle {
@@ -74,6 +74,9 @@ sub handle {
     return reply($s, '200 OK', $J, "{\"now\":$t,\"boot\":$boot,\"v\":$ver,\"n\":$n,\"m\":[" . join(',', @m) . '],"seen":{' . join(',', map { "\"$_\":" . ($t - $seen{$_}) } keys %seen) . '}}');
   }
   if ($path eq '/host' && !$local) { return reply($s, '403 Forbidden', 'text/plain', "Main computer only / 메인 컴퓨터에서만 열 수 있습니다 / 只能在主电脑上打开") }
+  if ($meth eq 'GET' && $path =~ m{^/art/([a-z0-9_]+)\.(webp|mp3)$}) {   # pictures and sound
+    my $b = slurp("art/$1.$2"); return reply($s, '200 OK', $2 eq 'mp3' ? 'audio/mpeg' : 'image/webp', $b, 1) if defined $b;
+  }
   if ($meth eq 'GET' && $file{$path}) { my $b = slurp($file{$path}[0]); return reply($s, '200 OK', $file{$path}[1], $b, $path eq '/three.min.js') if defined $b }
   reply($s, '404 Not Found', 'text/plain', 'Not found');
 }

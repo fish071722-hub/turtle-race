@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>海龟赛跑 거북이 경주 · 预览 미리보기</title>
+<style>
+:root{--ink:#18242B;--sea:#0F7F9C;--deep:#0A5C75;--coral:#D9432F;--line:#B9A46F}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0}
+body{background:#F4DFAE;color:var(--ink);font:16px/1.35 'Apple SD Gothic Neo','Malgun Gothic','Noto Sans CJK KR','PingFang SC','Microsoft YaHei','Noto Sans CJK SC',Arial,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr)}
+button,select{font:inherit;color:inherit;background:#fff;border:1px solid var(--line);border-radius:9px;min-height:44px;padding:4px 13px;cursor:pointer}[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;background:#fff;padding:8px 14px}
+.g{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#tabs{margin-right:auto}#tabs [aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}.main{background:var(--coral);border-color:var(--coral);color:#fff;font-weight:700}
+#st{position:relative;padding:10px 14px 14px;display:grid;gap:10px 16px;grid-template-columns:minmax(0,1fr) minmax(0,1.060fr) minmax(0,.62fr);grid-template-rows:minmax(0,1fr) minmax(0,.6fr);overflow:hidden}
+.c{display:grid;grid-template-rows:auto minmax(0,1fr);gap:4px}.c h2{margin:0;font-size:16px;display:flex;gap:10px;align-items:center;justify-content:center}.c h2 select{min-height:34px;padding:1px 6px;font-size:14px}
+.v{position:relative}.d{position:absolute;left:50%;top:0;transform-origin:0 0;background:#111;overflow:hidden}.d iframe{display:block;border:0;width:100%;height:100%;background:#fff}
+.ph .d{border:12px solid #18242B;border-radius:38px}.pc .d,.big .d{box-shadow:0 0 0 7px #18242B}.big h2{font-size:18px}
+[data-c=big]{grid-area:1/1/2/3}[data-c=pc]{grid-area:2/1}[data-c=wide]{grid-area:2/2}[data-c=tall]{grid-area:1/3/3/4}
+body:not([data-v=all]) .c{position:absolute;inset:10px 14px 14px;grid-area:auto;visibility:hidden}body[data-v=big] .big,body[data-v=pc] .pc,body[data-v=wide] .wide,body[data-v=tall] .tall{visibility:visible!important}
+#go{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:20px;background:rgba(10,60,80,.93);color:#fff;text-align:center;padding:24px}#go img{width:min(620px,86vw);border-radius:16px}#go h1{margin:0;font-size:34px}#go p{margin:0;max-width:36em;font-size:18px;word-break:keep-all}#go button{font-size:24px;padding:12px 44px;border:0}
+@media(max-width:860px){body{display:block}body[data-v=all] #st{display:block;height:auto}body[data-v=all] .c{display:block;margin-bottom:22px}body:not([data-v=all]) #st{height:78vh}header{position:relative;z-index:2}button,select{padding:4px 9px;font-size:14px}}
+</style>
+</head>
+<body data-v="all">
+<header>
+<div class="g" id="tabs" role="group" aria-label="보기"><button data-v="all">全部 전체</button><button data-v="big">大屏幕 큰 화면</button><button data-v="pc">电脑 컴퓨터</button><button data-v="wide">手机横 휴대폰 가로</button><button data-v="tall">手机竖 휴대폰 세로</button></div>
+<div class="g"><select id="mode" aria-label="比赛方式 경기 방식"><option value="solo">个人赛 개인전</option><option value="team">团队赛 팀전</option></select><button data-do="lobby">等候室 대기실</button><button data-do="begin" class="main">比赛开始 경기 시작</button><button data-do="rex">霸王龙 티라노 지금</button><button data-do="fever">狂热 피버 지금</button><button data-do="finish">结果 결과 화면</button></div>
+</header>
+<main id="st">
+<section class="c big" data-c="big"><h2>大屏幕 큰 화면 <select aria-label="크기"><option>1600×900</option><option>1920×1080</option><option>1280×720</option><option>1440×900</option></select></h2><div class="v"><div class="d"></div></div></section>
+<section class="c pc" data-c="pc"><h2>学生电脑 학생 컴퓨터 <select aria-label="크기"><option>1366×768</option><option>1920×1080</option><option>1280×720</option></select></h2><div class="v"><div class="d"></div></div></section>
+<section class="c ph wide" data-c="wide"><h2>手机横屏 휴대폰 가로 <select aria-label="크기"><option>844×390</option><option>915×412</option><option>667×375</option></select></h2><div class="v"><div class="d"></div></div></section>
+<section class="c ph tall" data-c="tall"><h2>手机竖屏 휴대폰 세로 <select aria-label="크기"><option>390×844</option><option>412×915</option><option>375×667</option></select></h2><div class="v"><div class="d"></div></div></section>
+</main>
+<div id="go"><img alt="" src="art/key.webp"><h1>预览 미리보기</h1><p>电脑自己比赛。可以看大屏幕、学生电脑和手机的画面，不影响真正的比赛。</p><p>컴퓨터가 알아서 경기합니다. 큰 화면, 학생 컴퓨터, 휴대폰 화면을 볼 수 있고 진짜 경기에는 영향이 없습니다. 학생 화면을 직접 눌러 풀어 볼 수도 있습니다.</p><button class="main">▶ 开始 시작</button></div>
+<script>
+// A little server inside this page: the same answers as server.pl, so nothing here reaches a real race.
+const boot=Date.now(),D={state:'null',v:0,seq:'null',n:0,msg:[],seen:{}},J=o=>({ok:true,status:200,json:async()=>JSON.parse(typeof o==='string'?o:JSON.stringify(o))}),mem={};
+window.DEMO={
+  async fetch(url,o={}){
+    const u=new URL(url,'http://x'),p=u.pathname,q=u.searchParams,t=Date.now(),post=o.method==='POST';await new Promise(r=>setTimeout(r,15));
+    if(p==='/info')return J({port:8000,boot,local:1,cloud:0,ips:['demo']});
+    if(p==='/msg'){D.msg.push({n:++D.n,t,b:o.body});return J({ok:1})}
+    if(p==='/msgs'){const a=+q.get('after')||0;return J({now:t,boot,v:D.v,n:D.n,m:D.msg.filter(m=>m.n>a),seen:Object.fromEntries(Object.entries(D.seen).map(([k,x])=>[k,t-x]))})}
+    if(p==='/seq'){if(post){D.seq=o.body;return J({ok:1})}return J(D.seq)}
+    if(p==='/state'){if(post){D.state=o.body;D.v=Math.max(D.v+1,t);return J({v:D.v})}const i=q.get('id');if(i)D.seen[i]=t;return J(q.get('v')===String(D.v)?{now:t,v:D.v}:`{"now":${t},"v":${D.v},"s":${D.state}}`)}
+    return{ok:false,status:404,json:async()=>null};
+  },
+  store(k){const m=mem[k]=mem[k]||{};return{getItem:x=>x in m?m[x]:null,setItem:(x,v)=>{m[x]=String(v)},removeItem:x=>{delete m[x]}}},host:null
+};
+const f=/\.html$/.test(location.pathname),host=f?'host.html':'/host',play=f?'play.html':'/',cs=[...document.querySelectorAll('.c')];
+const SRC={big:host+'?demo',pc:play+'?demo=pc&n='+encodeURIComponent('小明')+'&s=1.900',wide:play+'?demo=phone&n='+encodeURIComponent('민수')+'&s=2.600',tall:play+'?demo=phone&n=Anna&s=11'};
+function fit(){for(const c of cs){const[w,h]=c.querySelector('select').value.split('×').map(Number),v=c.querySelector('.v'),d=c.querySelector('.d'),b=c.classList.contains('ph')?24:0,W=w+b,H=h+b,m=innerWidth<=860&&document.body.dataset.v==='all';let k=(v.clientWidth-(b?0:14))/W;if(m){if(W<H)k=Math.min(k,.8);v.style.height=H*k+8+'px'}else{v.style.height='';k=Math.min(k,(v.clientHeight-(b?0:14))/H)}Object.assign(d.style,{width:W+'px',height:H+'px',transform:`scale(${k}) translateX(-50%)`,top:b?0:'7px'})}}
+addEventListener('resize',fit);document.querySelectorAll('.c select').forEach(s=>s.onchange=fit);
+const show=v=>{document.body.dataset.v=v;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));fit()};document.getElementById('tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)};show('all');
+document.querySelectorAll('[data-do]').forEach(b=>b.onclick=()=>{const h=DEMO.host;if(h)h[b.dataset.do]()});document.getElementById('mode').onchange=e=>{if(DEMO.host)DEMO.host.mode(e.target.value)};
+document.querySelector('#go button').onclick=()=>{document.getElementById('go').remove();cs.forEach(c=>{const i=document.createElement('iframe');i.allow='autoplay';i.title=c.querySelector('h2').firstChild.textContent;i.src=SRC[c.dataset.c];c.querySelector('.d').append(i)})};
+</script>
+</body>
+</html>

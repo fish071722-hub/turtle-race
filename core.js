@@ -612,71 +612,93 @@ const turtle=(c,cls='')=>`<svg class="tt ${cls}" viewBox="0 0 128 84" style="--c
 const TEAM=[['红队','빨강팀','#D9432F'],['蓝队','파랑팀','#1F6FC4'],['黄队','노랑팀','#D99400'],['紫队','보라팀','#7A4FB5']];
 const COL=['#D9432F','#1F6FC4','#D99400','#7A4FB5','#0E8A78','#C2417C','#6B7A1E','#A0522D','#3D4EA8','#E0702A','#2F8F3E','#5C6B73'];
 
-// ==================== only for the race: the shark and the chase music
-const SHARK_AT=30,SHARK_RUN=6;                                 // it appears after 30 s and reaches the start line 6 s later
-// where the shark is, 0 = start, 1 = sea; null = not there yet
-const sharkP=(st,t)=>{const s=+st.set.shark||0,a=(t-st.startAt)/1000;return!s||st.phase!=='race'||a<SHARK_AT?null:Math.min(1,(a-SHARK_AT-SHARK_RUN)/s/st.N)};
-const sharkSvg=()=>`<svg class="sh" viewBox="0 0 150 86" aria-hidden="true"><path d="M4 18Q22 28 32 44Q20 58 6 72Q26 70 42 58Z" fill="#4C6A7D"/><path d="M62 26Q66 8 58 2Q84 6 92 24Z" fill="#4C6A7D"/><path d="M28 47Q58 18 104 22Q134 26 147 44Q138 50 124 51L112 60Q122 66 120 68Q74 78 28 50Z" fill="#5D8096"/><path d="M40 55Q74 60 110 58Q122 66 120 68Q74 78 40 55Z" fill="#EEF4F6"/><path d="M112 58Q124 52 141 49Q132 62 119 67Z" fill="#A92A2A"/><path d="M114 57l4 6 4-8 4 6 4-8 4 4 2-6z" fill="#fff"/><path d="M80 58Q78 76 62 82Q66 68 66 58Z" fill="#4C6A7D"/><circle cx="117" cy="37" r="6" fill="#fff"/><circle cx="119" cy="38" r="3.200" fill="#16232A"/><path d="M107 29L124 34" stroke="#16232A" stroke-width="3.500" stroke-linecap="round"/><path d="M92 36Q87 44 91 52M99 36Q94 44 98 52" stroke="#3B5566" stroke-width="2.500" fill="none"/></svg>`;
-// ---------- chase music, written for this game and played by the browser's own synthesizer
-// D minor, 16-bar form. mood: 0 race, 1 the shark is out (faster, more drums), 2 last bar (one tone higher)
-function Chase(ac,dest){
-  const out=ac.createGain(),lim=ac.createDynamicsCompressor(),dry=ac.createGain(),wet=ac.createGain(),duck=ac.createGain();out.gain.value=0;
-  lim.threshold.value=-12;lim.ratio.value=6;lim.attack.value=.004;lim.release.value=.16;dry.connect(lim);duck.connect(lim);const sh=ac.createWaveShaper(),cu=new Float32Array(1025);for(let i=0;i<1025;i++){const x=(i-512)/512;cu[i]=Math.tanh(x*1.250)/Math.tanh(1.250)*.9}sh.curve=cu;const pre=ac.createGain();pre.gain.value=.62;lim.connect(pre).connect(sh).connect(out);out.connect(dest||ac.destination);
-  const nz=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),nd=nz.getChannelData(0);for(let i=0;i<nd.length;i++)nd[i]=Math.random()*2-1;
-  const ir=ac.createBuffer(2,ac.sampleRate*1.300|0,ac.sampleRate);for(let c=0;c<2;c++){const d=ir.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3)}
-  const cv=ac.createConvolver();cv.buffer=ir;const hp=ac.createBiquadFilter();hp.type='highpass';hp.frequency.value=280;wet.gain.value=.2;wet.connect(hp).connect(cv).connect(lim);duck.connect(wet);
-  const F=m=>440*Math.pow(2,(m-69)/12);
-  const env=(g,t,a,v,d,s,r)=>{g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.setTargetAtTime(v*s,t+a,d);g.gain.setTargetAtTime(.0001,t+r,.035)};
-  function syn(t,m,len,v,o){                                    // detuned saws or squares through a filter with its own envelope
-    const g=ac.createGain(),f=ac.createBiquadFilter(),p=ac.createStereoPanner?ac.createStereoPanner():ac.createGain();f.type='lowpass';f.Q.value=o.q||1;f.frequency.setValueAtTime(o.f*(o.e||1),t);f.frequency.setTargetAtTime(o.f,t,o.fd||.06);if(p.pan)p.pan.value=o.pan||0;
-    env(g,t,o.a||.004,v,o.d||.12,o.s==null?.5:o.s,len);(o.det||[-7,7]).forEach(c=>{const x=ac.createOscillator();x.type=o.w||'sawtooth';x.frequency.value=F(m);x.detune.value=c;x.connect(f);x.start(t);x.stop(t+len+.25)});f.connect(g).connect(p).connect(o.to||duck);
+// ==================== only for the race: the T-rex, pictures, sound and the commentator
+// inside demo.html there is no server: that page answers instead (preview, the computer plays)
+const DEMO=(()=>{try{return/[?&]demo/.test(location.search)&&parent!==window&&parent.DEMO||null}catch(e){return null}})();
+const REX_AT=30,REX_RUN=6,FEV_LEAD=4000,FEV_LEN=8000,FEV_FULL=60,FEV_MAX=.3,FEV_KO=.45;   // T-rex: seen after 30 s, at the start line 6 s later. Fever: 4 s warning, 8 s of shaking; FEV_FULL shakes give FEV_MAX bar; class average FEV_KO knocks the T-rex out
+const REX_SP=[0,90,75,60,50,45,40,35,30,25,20,15,10];                          // seconds for one bar, slow to fast; 0 = no T-rex
+// where the T-rex is, 0 = start, 1 = sea; null = not there yet. st.rx = {t,p,s,h}: at time t it is at p and runs s seconds a bar (h: waits at p until then)
+const rexP=(st,t)=>{const r=st.rx;if(!r||!+st.set.rex||st.phase!=='race'||t<st.startAt+REX_AT*1000)return null;const d=(t-r.t)/1000;return Math.min(1,r.p+(d<0&&r.h||!r.s?0:d/r.s/st.N))};
+const bonus=p=>(p.bo||0)+(p.fb||0),capB=N=>Math.max(1,N/8);
+// ---------- pictures
+const Art=(()=>{
+  const im={},url={},P=['run','hide','panic','fever','win'];let ok=false;
+  const load=n=>im[n]||(im[n]=new Promise((y,x)=>{const e=new Image();e.onload=()=>{im[n].e=e;y(e)};e.onerror=x;e.src='art/'+n+'.webp'}));
+  const ready=Promise.all(P.flatMap(p=>[load('turtle_'+p),load('turtle_'+p+'_s')])).then(()=>{ok=true;return true}).catch(()=>false);
+  function tint(c,p){                                          // grey shell x colour
+    const b=im['turtle_'+p].e,s=im['turtle_'+p+'_s'].e,k=document.createElement('canvas'),t=document.createElement('canvas');k.width=t.width=b.width;k.height=t.height=b.height;const x=t.getContext('2d'),g=k.getContext('2d');
+    x.fillStyle=c;x.fillRect(0,0,t.width,t.height);x.globalCompositeOperation='multiply';x.drawImage(s,0,0,t.width,t.height);x.globalCompositeOperation='destination-in';x.drawImage(s,0,0,t.width,t.height);g.drawImage(b,0,0);g.drawImage(t,0,0);return k.toDataURL('image/png');
   }
-  const noise=(t,len,v,type,fr,q,to)=>{const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=nz;s.loop=true;f.type=type;f.frequency.value=fr;f.Q.value=q||.7;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+len);s.connect(f).connect(g).connect(to||dry);s.start(t,Math.random()*.6);s.stop(t+len+.02)};
-  const drop=(t,a,b,len,v,k)=>{const x=ac.createOscillator(),g=ac.createGain();x.frequency.setValueAtTime(a,t);x.frequency.exponentialRampToValueAtTime(b,t+k);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0008,t+len);x.connect(g).connect(dry);x.start(t);x.stop(t+len+.02)};
-  const kick=(t,v=1)=>{drop(t,165,47,.3,.5*v,.07);noise(t,.014,.4*v,'highpass',2500);duck.gain.setValueAtTime(.55,t);duck.gain.linearRampToValueAtTime(1,t+.15)};
-  const snare=(t,v=1)=>{drop(t,235,170,.12,.3*v,.05);noise(t,.17,.62*v,'bandpass',2100,.6);noise(t,.08,.34*v,'highpass',6000)};
-  const tom=(t,f,v=1)=>drop(t,f*1.700,f,.28,.6*v,.08),hat=(t,v,o)=>noise(t,o?.16:.035,v,'highpass',8200),crash=t=>{noise(t,1.500,.34,'highpass',4800);noise(t,.5,.1,'bandpass',3200,.5)};
-  // one chord for each bar: bass root and three upper notes
-  const CH=[[38,[62,65,69]],[38,[62,65,69]],[34,[62,65,70]],[36,[60,64,67]],[38,[62,65,69]],[41,[60,65,69]],[43,[62,67,70]],[33,[61,64,69]]];
-  const GAL=[1,0,.7,.7,1,0,.7,.7,1,0,.7,.7,1,.6,.8,.7],ARP=[0,1,2,1,3,2,1,2,0,1,2,1,3,2,4,2];
-  // the tune: [start in 16ths, length, note]
-  const TUNE=[[0,3,74],[3,3,77],[6,2,76],[8,8,74],[16,3,74],[19,3,77],[22,2,79],[24,8,81],[32,3,82],[35,3,81],[38,2,77],[40,8,74],[48,3,76],[51,3,79],[54,2,76],[56,8,72],
-    [64,3,81],[67,3,79],[70,2,77],[72,6,81],[78,2,79],[80,3,77],[83,3,76],[86,2,74],[88,6,77],[94,2,76],[96,3,74],[99,3,76],[102,2,77],[104,4,79],[108,4,82],[112,6,81],[118,2,79],[120,4,76],[124,4,73]];
-  let on=false,next=0,n=0,mood=0,want=0,vol=.8,tm=null;
-  function step(t,s16){
-    const k=n%16,bar=Math.floor(n/16),b8=bar%8,sec=Math.floor(bar/8)%2,[root,ch]=CH[b8],up=mood===2?2:0,hot=mood>0;
-    if(k===0){mood=want;if(b8===0)crash(t)}
-    // drums
-    if(k%4===0||hot&&(k===6||k===14)||k===10)kick(t,k%4?.7:1);
-    if(k===4||k===12)snare(t);if(hot&&(k===7||k===15))snare(t,.35);
-    hat(t,k%4===2?.26:.13+(k%2?0:.05),k%4===2&&!hot);
-    if(b8===7&&k>=8){tom(t,[150,150,125,125,100,100,80,80][k-8],.55+k*.03);if(k>=12)snare(t,.3+k*.03)}
-    if(b8===3&&k>=12)tom(t,[140,115,95,80][k-12],.6);
-    // galloping bass
-    if(GAL[k])syn(t,root+up+(k===14?12:0),s16*.85,.2*GAL[k],{f:620,e:4.500,q:3,fd:.05,d:.08,s:.45,det:[-5,5],to:duck});
-    if(k%4===0)syn(t,root+up-0,s16*3.200,.1,{w:'triangle',f:300,det:[0],s:.8});
-    // running strings
-    const c=[...ch,ch[0]+12,ch[1]+12],a=c[ARP[k]];syn(t,a+up,s16*.7,.12+(k%4?0:.05),{f:2600+(hot?900:0),e:2,q:.8,d:.05,s:.35,det:[-9,0,9],pan:k%2?.45:-.45});
-    // brass hits
-    if([0,3,6].includes(k)||hot&&(k===10||k===13))ch.forEach((m,i)=>syn(t,m+up-12,s16*(k===6?1.800:1.200),.1,{f:1200,e:3.200,q:.9,a:.01,d:.12,s:.4,det:[-8,8],pan:(i-1)*.3}));
-    // tune, from the second half of the form or as soon as the shark is out
-    if(sec||hot){const p=b8*16+k;TUNE.forEach(([st,l,m])=>{if(st===p){syn(t,m+up,s16*l*.92,.2,{f:3200,e:1.700,q:.7,a:.012,fd:.15,d:.3,s:.75,det:[-6,0,6]});syn(t,m+up-12,s16*l*.92,.07,{f:1500,e:1.500,a:.012,d:.3,s:.75,det:[-4,4],w:'square'})}})}
-    // danger: a tritone that swells under the shark
-    if(mood===1&&k%8===0){syn(t,root+up-0+6,s16*7,.1,{f:260,e:.6,fd:.4,a:.18,d:.4,s:.9,det:[-12,12]});}
-    if(mood===1&&b8%2===1&&k===8)for(let i=0;i<8;i++)noise(t+i*s16,s16*.9,.02+i*.012,'bandpass',1200+i*520,1.200);
+  const src=(c,p)=>ok?url[c+p]||(url[c+p]=tint(c,p)):'';
+  return{ready,get ok(){return ok},src,load,
+    run:c=>ok?`<span class="tr2" style="background-image:url(${src(c,'run')})"></span>`:turtle(c,'run'),
+    pose:(c,p)=>ok?`<img class="pz" alt="" src="${src(c,p)}">`:turtle(c,'run'),
+    img:n=>`<img class="pz" alt="" src="art/${n}.webp">`,rex:'<span class="rx2"></span>'};
+})();
+const ARTCSS=`.tr2,.rx2{display:block;background-size:200% 100%;background-repeat:no-repeat;animation:fr2 .3s steps(2) infinite}.tr2{aspect-ratio:201/170}.rx2{aspect-ratio:365/340;background-image:url(art/rex_run.webp);animation-duration:.34s}@keyframes fr2{to{background-position:200% 0}}.pz{display:block;object-fit:contain}`;
+// ---------- sound: effects from one file, music in layers that run together
+const SFX={roar:[0,2.65],roar2:[3,1.7],step:[6,.95],bite:[8,.9],whoosh:[10,1.1],sting:[12,2.57],boom:[15,2.15],heart:[18,.77],go:[20,2.35],dizzy:[23,1.4]};
+function Sound(ac,names){
+  const buf={},out=ac.createGain(),mus=ac.createGain(),duck=ac.createGain(),fx=ac.createGain(),lim=ac.createDynamicsCompressor(),G={};lim.threshold.value=-5;lim.ratio.value=8;lim.attack.value=.003;lim.release.value=.15;
+  mus.gain.value=.7;mus.connect(duck).connect(out);fx.connect(out);out.connect(lim).connect(ac.destination);['bgm','hot','fever','win'].forEach(n=>{G[n]=ac.createGain();G[n].gain.value=n==='bgm'||n==='win'?1:0;G[n].connect(mus)});
+  const L0=7.5,L1=103.5;let on=false,src=null,want=0,fev=null,vol=.7;
+  const got={};names.forEach(n=>got[n]=fetch('art/'+n+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).then(b=>{buf[n]=b;if(on&&!src&&(n==='bgm'||n==='hot'))go()}).catch(()=>{}));
+  const to=(g,v,s)=>{g.cancelScheduledValues(ac.currentTime);g.setTargetAtTime(v,ac.currentTime,s)};
+  function go(){                                               // both layers must start at the same moment
+    if(!buf.bgm||names.includes('hot')&&!buf.hot)return;const t=ac.currentTime+.06;src=['bgm','hot'].filter(n=>buf[n]).map(n=>{const s=ac.createBufferSource();s.buffer=buf[n];s.loop=true;s.loopStart=L0;s.loopEnd=L1;s.connect(G[n]);s.start(t);return s});to(G.bgm.gain,1,.01);to(G.hot.gain,want,.3);
   }
-  function pump(){
-    if(!on||ac.state!=='running')return;if(next<ac.currentTime-.1)next=ac.currentTime+.06;
-    while(next<ac.currentTime+.45){const s16=60/(want===0?152:want===1?164:170)/4;step(next,s16);next+=s16;n++}
-  }
-  const fade=(v,s)=>{out.gain.cancelScheduledValues(ac.currentTime);out.gain.setTargetAtTime(v,ac.currentTime,s)};
+  const one=(n,g,t)=>{if(!buf[n])return null;const s=ac.createBufferSource();s.buffer=buf[n];s.connect(g);s.start(t);return s};
   return{
-    start(at=0){if(on)return;on=true;n=0;mood=want=0;next=ac.currentTime+.05+at;fade(vol,.01);clearInterval(tm);tm=setInterval(pump,60);pump()},
-    stop(){if(!on)return;on=false;clearInterval(tm);fade(0,.12)},
-    mood(m){want=m},volume(v){vol=v;if(on)fade(v,.05)},get on(){return on},
-    render(from,bars,m){want=mood=m;out.gain.value=vol;let t=0;n=from*16;const s16=60/(m===0?152:m===1?164:170)/4;for(let i=0;i<bars*16;i++){step(t,s16);t+=s16;n++}return t}   // for tests
+    get on(){return on},
+    start(){if(on)return;on=true;out.gain.value=1;go()},
+    stop(s=.25){if(!on)return;on=false;if(fev){try{fev.stop()}catch(e){}fev=null}const q=src;src=null;to(G.bgm.gain,0,s/3);to(G.hot.gain,0,s/3);to(G.fever.gain,0,s/3);if(q)q.forEach(x=>x.stop(ac.currentTime+s*2))},
+    hot(v){if(v===want)return;want=v;if(on&&!fev)to(G.hot.gain,v,.35)},
+    rate(r){if(src)src.forEach(s=>s.playbackRate.setTargetAtTime(r,ac.currentTime,.25))},
+    fever(sec){                                                // sec = until the shaking starts; the file has a 3 s build-up
+      if(!on||fev||!buf.fever)return;const t=ac.currentTime+Math.max(0,sec-3);fev=one('fever',G.fever,t);if(sec<3){fev.stop();fev=ac.createBufferSource();fev.buffer=buf.fever;fev.connect(G.fever);fev.start(ac.currentTime,3-sec)}
+      G.fever.gain.cancelScheduledValues(0);G.fever.gain.setValueAtTime(1,ac.currentTime);[G.bgm.gain,G.hot.gain].forEach(g=>{g.cancelScheduledValues(t);g.setTargetAtTime(.25*(g===G.bgm.gain?1:0),t,.4);g.setTargetAtTime(0,ac.currentTime+Math.max(0,sec-.1),.04)});
+      const me=fev;setTimeout(()=>{if(on&&fev===me){fev=null;to(G.bgm.gain,1,.25);to(G.hot.gain,want,.4)}},(sec+8.6)*1000);
+    },
+    win(){one('win',G.win,ac.currentTime+.05)},
+    fx(n,v=1,r=1){if(!buf.sfx||!SFX[n])return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf.sfx;s.playbackRate.value=r;g.gain.value=v;s.connect(g).connect(fx);s.start(ac.currentTime+.005,SFX[n][0],SFX[n][1])},
+    duck(d){to(duck.gain,d?.34:1,d?.07:.3)},volume(v){vol=v;to(mus.gain,v,.05)},fxVolume(v){to(fx.gain,v,.05)},wait:()=>Promise.all(Object.values(got))
   };
 }
-// shark sounds
-function growl(ac){const t=ac.currentTime+.01,x=ac.createOscillator(),l=ac.createOscillator(),lg=ac.createGain(),f=ac.createBiquadFilter(),g=ac.createGain();x.type='sawtooth';x.frequency.setValueAtTime(52,t);x.frequency.linearRampToValueAtTime(88,t+.7);x.frequency.linearRampToValueAtTime(40,t+1.500);l.frequency.value=23;lg.gain.value=22;l.connect(lg).connect(x.frequency);f.type='lowpass';f.frequency.value=620;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.5,t+.25);g.gain.setTargetAtTime(.0001,t+1.050,.16);x.connect(f).connect(g).connect(ac.destination);x.start(t);l.start(t);x.stop(t+1.900);l.stop(t+1.900)}
-function chomp(ac){const t=ac.currentTime+.01;[0,.13].forEach(d=>{const n=ac.sampleRate*.09|0,b=ac.createBuffer(1,n,ac.sampleRate),q=b.getChannelData(0);for(let i=0;i<n;i++)q[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();s.buffer=b;f.type='bandpass';f.frequency.value=d?700:1500;g.gain.value=1.100;s.connect(f).connect(g).connect(ac.destination);s.start(t+d);const x=ac.createOscillator(),h=ac.createGain();x.frequency.setValueAtTime(190,t+d);x.frequency.exponentialRampToValueAtTime(45,t+d+.13);h.gain.setValueAtTime(.55,t+d);h.gain.exponentialRampToValueAtTime(.001,t+d+.2);x.connect(h).connect(ac.destination);x.start(t+d);x.stop(t+d+.22)})}
+// ---------- the commentator speaks with the voices of the computer, Chinese first, then Korean
+const HAN=/[\u4e00-\u9fff]/,HANGUL=/[\uac00-\ud7a3\u3131-\u318e]/;
+function Caster(show,duck){
+  const ss=window.speechSynthesis;let mode=1,V={},cur=null,next=null,tm=0;
+  const pickV=()=>{if(!ss)return;const l=ss.getVoices(),f=(re,...pre)=>{const q=l.filter(v=>re.test(v.lang.replace('_','-')));for(const p of pre){const x=q.find(v=>p.test(v.name));if(x)return x}return q[0]||null};V={z:f(/^(zh-CN|cmn)/i,/enhanced|premium|优化|高品质/i,/tingting|婷婷|xiaoxiao|yunxi|普通话/i)||f(/^zh/i),k:f(/^ko/i,/enhanced|premium|향상|고품질/i,/yuna|유나|sunhi|injoon|한국/i)}};
+  if(ss){pickV();ss.onvoiceschanged=pickV}
+  const speak=(text,v,rate,then)=>{const u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=rate;u.pitch=1.120;u.volume=1;let d=false;const end=()=>{if(d)return;d=true;clearTimeout(g);then()};u.onend=u.onerror=end;const g=setTimeout(end,7000);ss.speak(u)};
+  function play(o){
+    cur=o;show(o);clearTimeout(tm);const hold=o.hold||1900,at=Date.now(),l=[];if(ss&&mode){if(mode!==3&&V.z)l.push([o.zs||o.z,V.z,1.280]);if(mode!==2&&V.k)l.push([o.ks||o.k,V.k,1.320])}
+    const fin=()=>{if(cur!==o)return;const w=Math.max(0,hold-(Date.now()-at));tm=setTimeout(()=>{if(cur!==o)return;cur=null;duck(false);show(null);const n=next;next=null;if(n&&Date.now()-n.at<n.ttl)play(n)},w)};
+    if(!l.length){fin();return}duck(true);const run=i=>{if(cur!==o)return;if(i>=l.length)return fin();speak(...l[i],()=>run(i+1))};run(0);
+  }
+  return{
+    // p: importance. A more important line cuts in; otherwise it waits for a moment or is dropped
+    say(o){o={p:1,ttl:3500,...o,at:Date.now()};if(!cur)return play(o);if(o.p>cur.p||o.p===cur.p&&o.p>=4){cur=null;if(ss)ss.cancel();play(o);return}if(!next||o.p>=next.p)next=o},
+    mode(m){mode=m;if(!m&&ss)ss.cancel()},stop(){cur=next=null;if(ss)ss.cancel();clearTimeout(tm);duck(false);show(null)},get busy(){return!!cur},get voices(){return[V.z&&V.z.name,V.k&&V.k.name]}
+  };
+}
+const one=a=>a[Math.floor(Math.random()*a.length)];
+// w = {z,k: shown names, zs,ks: names that the voice can read}
+const LINES={
+  rex5:()=>['大家小心！五秒后霸王龙来了！','조심하세요! 5초 뒤 티라노가 나타납니다!'],
+  rex:()=>one([['霸王龙来了！快跑！','티라노사우루스 출현! 도망쳐!'],['地面在震动！霸王龙冲过来了！','땅이 울립니다! 티라노가 달려옵니다!']]),
+  near:w=>one([[`霸王龙就在${w.z}身后！快跑！`,`티라노가 ${w.k} 바로 뒤까지 왔습니다! 도망쳐!`],[`${w.z}危险！马上就要被咬到了！`,`${w.k} 위험합니다! 곧 잡힙니다!`],[`${w.z}，别回头，快跑！`,`${w.k}, 뒤돌아보지 말고 달려!`]]),
+  eat:(w,n)=>n?[`${w.z}等${n+1}个被吃掉了！`,`${w.k} 외 ${n}마리가 잡아먹혔습니다!`]:one([[`啊！${w.z}被吃掉了！`,`아! ${w.k}, 잡아먹혔습니다!`],[`${w.z}没能逃掉！`,`${w.k}, 끝내 도망치지 못했습니다!`]]),
+  lead:w=>one([[`逆转！${w.z}冲到第一名！`,`역전! ${w.k}, 1등으로 올라섭니다!`],[`大逆转！现在领先的是${w.z}！`,`대역전! 이제 선두는 ${w.k}!`],[`${w.z}超过去了！第一名换人！`,`${w.k}, 제쳤습니다! 1등이 바뀝니다!`]]),
+  pass:(w,r)=>one([[`${w.z}升到第${r}名！`,`${w.k}, ${r}등으로 올라섭니다!`],[`${w.z}追上来了！现在第${r}名！`,`${w.k}, 치고 올라옵니다! 이제 ${r}등!`]]),
+  chase:(a,b)=>one([[`${b.z}追击！离第一名只差一点点！`,`${b.k} 추격! 1등이 코앞입니다!`],[`${b.z}紧追${a.z}！差距越来越小！`,`${b.k}, ${a.k} 맹추격! 차이가 줄어듭니다!`],[`${a.z}，后面有人追上来了！`,`${a.k}, 바로 뒤에 추격자가 있습니다!`]]),
+  even:(a,b)=>one([[`${a.z}和${b.z}几乎并排！`,`${a.k}, ${b.k} 막상막하!`],['难分胜负！谁会先冲出去？','누가 먼저 치고 나갈까요? 숨 막히는 접전입니다!']]),
+  table:l=>[l.map((w,i)=>`第${'一二三'[i]}名，${w.z}！`).join(''),l.map((w,i)=>`${i+1}등 ${w.k}!`).join(' ')],
+  half:w=>[`已经跑了一半！领先的是${w.z}！`,`벌써 절반! 선두는 ${w.k}!`],
+  last:w=>one([[`${w.z}进入最后一小节！大海就在眼前！`,`${w.k}, 마지막 마디! 바다가 눈앞입니다!`],[`最后冲刺！${w.z}能守住第一吗？`,`마지막 스퍼트! ${w.k}, 1등을 지킬 수 있을까요?`]]),
+  fin:(w,r)=>r===1?[`${w.z}第一名！冲进大海！`,`${w.k}, 1등으로 골인!`]:[`${w.z}第${r}名到达！`,`${w.k}, ${r}등으로 도착!`],
+  fever:()=>one([['狂热时间！快摇鼠标！','피버 타임! 마우스를 흔들어!'],['机会来了！全力摇晃鼠标！','기회가 왔습니다! 온 힘을 다해 흔드세요!']]),
+  king:(w,ko)=>[`摇得最快的是${w.z}！`+(ko?'霸王龙晕倒了！':''),`가장 빨리 흔든 건 ${w.k}!`+(ko?' 티라노가 기절했습니다!':'')],
+  go:()=>['出发！','출발!'],
+  win:w=>[`冠军是，${w.z}！恭喜！`,`우승은 ${w.k}! 축하합니다!`]
+};

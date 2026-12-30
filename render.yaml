@@ -1,0 +1,13 @@
+# Render reads this file: New > Blueprint > choose this repository.
+services:
+  - type: web
+    name: turtle-race
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: "true"
+    startCommand: python server.py
+    healthCheckPath: /info
+    envVars:
+      - key: HOST_KEY      # the teacher's password for the main screen, 6 or more characters
+        sync: false

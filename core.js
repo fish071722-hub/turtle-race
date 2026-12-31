@@ -640,9 +640,11 @@ const ARTCSS=`.tr2,.rx2{display:block;background-size:200% 100%;background-repea
 const VOX={"ko":[[0.05,0.55],[0.87,0.675],[1.815,0.775],[2.86,0.845],[3.975,0.475],[4.72,0.525],[5.515,0.585],[6.37,0.815],[7.455,2.07],[9.795,1.66],[11.725,1.725],[13.72,2.105],[16.095,1.31],[17.675,0.985],[18.93,1.405],[20.605,1.335],[22.21,1.695],[24.175,1.48],[25.925,1.65],[27.845,1.49],[29.605,0.915],[30.79,1.025],[32.085,0.805],[33.16,1.36],[34.79,1.46],[36.52,1.235],[38.025,0.935],[39.23,2.415],[41.915,0.855],[43.04,1.75],[45.06,2.1],[47.43,0.985],[48.685,0.815],[49.77,0.875],[50.915,0.845],[52.03,1.35],[53.65,1.925],[55.845,1.845],[57.96,1.155],[59.385,0.705],[60.36,1.775]],"zh":[[0.05,0.565],[0.885,0.595],[1.75,0.625],[2.645,0.555],[3.47,0.595],[4.335,0.685],[5.29,0.675],[6.235,0.545],[7.05,2.055],[9.375,1.285],[10.93,2.025],[13.225,1.715],[15.21,1.705],[17.185,0.915],[18.37,1.235],[19.875,0.845],[20.99,1.755],[23.015,1.385],[24.67,1.715],[26.655,1.505],[28.43,0.925],[29.625,1.035],[30.93,0.685],[31.885,2.045],[34.2,2.025],[36.495,1.165],[37.93,0.865],[39.065,2.025],[41.36,0.885],[42.515,2.135],[44.92,1.815],[47.005,1.385],[48.66,0.805],[49.735,0.935],[50.94,0.825],[52.035,1.535],[53.84,1.385],[55.495,1.775],[57.54,1.045],[58.855,0.795],[59.92,1.62]]};
 // ---------- sound: effects from one file, music in layers that run together
 const SFX={roar:[0,2.65],roar2:[3,1.7],step:[6,.95],bite:[8,.9],whoosh:[10,1.1],sting:[12,2.57],boom:[15,2.15],heart:[18,.77],go:[20,2.35],dizzy:[23,1.4]};
+const JOIN=[[0.0,1.464],[1.784,1.465],[3.569,1.466],[5.355,1.467],[7.142,1.466],[8.928,1.468],[10.716,1.464],[12.5,1.468]];   // eight greetings in art/join.mp3, one for each turtle that comes in
 function Sound(ac,names){
   const buf={},out=ac.createGain(),mus=ac.createGain(),duck=ac.createGain(),fx=ac.createGain(),lim=ac.createDynamicsCompressor(),G={};lim.threshold.value=-5;lim.ratio.value=8;lim.attack.value=.003;lim.release.value=.15;
-  mus.gain.value=.7;mus.connect(duck).connect(out);fx.connect(out);out.connect(lim).connect(ac.destination);['bgm','hot','fever','win'].forEach(n=>{G[n]=ac.createGain();G[n].gain.value=n==='bgm'||n==='win'?1:0;G[n].connect(mus)});
+  mus.gain.value=.7;mus.connect(duck).connect(out);fx.connect(out);out.connect(lim).connect(ac.destination);const lb=ac.createGain(),dip=ac.createGain();lb.gain.value=0;lb.connect(dip).connect(duck);let ls=null,lon=false,jn=0,jt=0;
+  ['bgm','hot','fever','win'].forEach(n=>{G[n]=ac.createGain();G[n].gain.value=n==='bgm'||n==='win'?1:0;G[n].connect(mus)});
   const L0=7.5,L1=103.5;let on=false,src=null,want=0,fev=null,vol=.7;
   const got={};names.forEach(n=>got[n]=fetch('art/'+n+'.mp3').then(r=>{if(!r.ok)throw 0;return r.arrayBuffer()}).then(b=>ac.decodeAudioData(b)).then(b=>{buf[n]=b;if(on&&!src&&(n==='bgm'||n==='hot'))go()}).catch(()=>{}));
   const to=(g,v,s)=>{g.cancelScheduledValues(ac.currentTime);g.setTargetAtTime(v,ac.currentTime,s)};
@@ -661,6 +663,10 @@ function Sound(ac,names){
       G.fever.gain.cancelScheduledValues(0);G.fever.gain.setValueAtTime(1,ac.currentTime);[G.bgm.gain,G.hot.gain].forEach(g=>{g.cancelScheduledValues(t);g.setTargetAtTime(.25*(g===G.bgm.gain?1:0),t,.4);g.setTargetAtTime(0,ac.currentTime+Math.max(0,sec-.1),.04)});
       const me=fev;setTimeout(()=>{if(on&&fev===me){fev=null;to(G.bgm.gain,1,.25);to(G.hot.gain,want,.4)}},(sec+8.6)*1000);
     },
+    // waiting room: its own music, and a greeting for everybody who comes in
+    lobby(v){const w=v>0;if(w&&!ls&&buf.lobby&&ac.state==='running'){ls=ac.createBufferSource();ls.buffer=buf.lobby;ls.loop=true;ls.loopStart=5;ls.loopEnd=85;ls.connect(lb);ls.start(ac.currentTime+.03)}
+      if(v!==lon){lon=v;to(lb.gain,v,w?.12:.2)}if(!w&&ls){ls.stop(ac.currentTime+1);ls=null}},
+    join(v=1){if(!buf.join||ac.state!=='running')return;const n=ac.currentTime,t=Math.max(n+.01,jt+.24);if(t-n>2.2)return;jt=t;const[o,d]=JOIN[jn++%JOIN.length],s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf.join;g.gain.value=v;s.connect(g).connect(fx);s.start(t,Math.max(0,o-.005),d);dip.gain.cancelScheduledValues(t);dip.gain.setTargetAtTime(.5,t,.03);dip.gain.setTargetAtTime(1,t+.7,.25)},
     win(){one('win',G.win,ac.currentTime+.05)},
     fx(n,v=1,r=1){if(!buf.sfx||!SFX[n])return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf.sfx;s.playbackRate.value=r;g.gain.value=v;s.connect(g).connect(fx);s.start(ac.currentTime+.005,SFX[n][0],SFX[n][1])},
     // recorded lines one after another; answers a function that stops them, or null when the file is not there

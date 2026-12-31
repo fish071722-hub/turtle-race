@@ -25,7 +25,7 @@ button,select{font:inherit;font-size:18px;color:inherit;background:#fff;border:1
 #qr{background:#fff;border-radius:14px;padding:10px;width:min(240px,26vh);aspect-ratio:1}#qr svg{display:block;width:100%;height:100%}
 #in select{color:var(--ink);max-width:100%}
 #rt{display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:3vh 2.4vw;gap:2vh}
-#rt h2{font-size:clamp(26px,2.2vw,40px)}
+#rh{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}#lbm{flex:none;display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:5px 14px 5px 6px;margin-right:1.400vw}#lbm button{border:0;min-height:44px;padding:3px 10px;font-weight:700;background:none;white-space:nowrap}#lbm input{width:100px;accent-color:var(--coral)}#rt h2{font-size:clamp(26px,2.2vw,40px)}
 #kids{overflow:auto;display:flex;flex-wrap:wrap;gap:12px;align-content:flex-start}
 .kid{display:flex;align-items:center;gap:8px;background:#fff;border-radius:12px;padding:6px 8px 6px 10px;height:64px;font-weight:700;font-size:22px;border:0}
 .kid .tt{height:44px}.kid button{min-height:36px;min-width:36px;padding:0 8px;font-size:16px;border-color:#D8CDB0;color:#6A5B35}.kid.off{opacity:.5}
@@ -103,9 +103,9 @@ button,select{font:inherit;font-size:18px;color:inherit;background:#fff;border:1
 <div class="two"><span class="z">用浏览器打开这个地址，写下名字</span><span class="k">브라우저에서 이 주소를 열고 이름을 적으세요</span></div>
 <p id="url"></p><button id="cp">复制地址 주소 복사</button><div id="qr"></div>
 <label for="ip" id="ipl" class="two" hidden><span class="z">打不开？换一个地址</span><span class="k">안 열리면 다른 주소로 바꿔 보세요</span><select id="ip"></select></label></div><button id="pre">预览画面 화면 미리보기</button></div>
-<div id="rt"><div><h2 id="cnt"></h2></div><div id="kids"></div>
+<div id="rt"><div id="rh"><h2 id="cnt"></h2><div id="lbm"><button id="lbb"></button><input id="lbv" type="range" min="5" max="100" aria-label="大厅音乐音量 대기실 음악 크기"></div></div><div id="kids"></div>
 <div id="set">
-<label for="mode"><span>比赛 방식</span><select id="mode"><option value="solo">个人赛 개인전</option><option value="team">团队赛 팀전</option></select></label>
+<label for="mode"><span>比赛方式 경기 방식</span><select id="mode"><option value="solo">个人赛 개인전</option><option value="team">团队赛 팀전</option></select></label>
 <label for="teams" class="tm"><span>队数 팀 수</span><select id="teams"><option>2</option><option>3</option><option>4</option></select></label>
 <label for="pick" class="tm"><span>分队 팀 정하기</span><select id="pick"><option value="0">自动 자동 배정</option><option value="1">学生自选 학생이 선택</option></select></label>
 <button id="mix" class="tm">重新分队 다시 섞기</button>
@@ -165,7 +165,7 @@ function add(id,n,bot){
   n=String(n||'').replace(/\s+/g,' ').trim().slice(0,12)||'?';let p=S.players.find(p=>p.id===id);
   if(p){p.n=uniq(n,p);return}
   p=S.players.find(p=>!p.bot&&p.n===n&&age(p)>5000);if(p){p.id=id;seen[id]=0;return}  // same name coming back on another tab
-  p={id,n:uniq(n),tm:small(),ci:S.ci++,done:0,f:0,err:{},bot,wait:S.phase!=='lobby'};S.players.push(p);seen[id]=0;paintCol();
+  p={id,n:uniq(n),tm:small(),ci:S.ci++,done:0,f:0,err:{},bot,wait:S.phase!=='lobby'};S.players.push(p);seen[id]=0;paintCol();if(SD)SD.join(S.phase==='race'?.35:.8);
 }
 const uniq=(n,me)=>{let r=n,i=2;while(S.players.some(p=>p!==me&&p.n===r))r=`${n} ${i++}`;return r};
 const age=p=>p.bot?0:seen[p.id]??99999;
@@ -272,7 +272,7 @@ function fevShow(){
   $('fvt').textContent=Math.max(0,Math.ceil(((go?f.end:f.at)-t)/1000));e.querySelector('#fvg i').style.width=Math.min(100,power()/(p!=null?FEV_KO:1)*100)+'%';
 }
 // ---------- the commentator
-let mus={k:1,v:.7,vo:1};try{mus={...mus,...JSON.parse(localStorage.getItem('turtle-music'))};if(mus.k===2)mus.k=1}catch(e){}
+let mus={k:1,v:.7,vo:1,lv:.6,lx:1};try{mus={...mus,...JSON.parse(localStorage.getItem('turtle-music'))};if(mus.k===2)mus.k=1}catch(e){}
 const CA=Caster(o=>{const e=$('say');if(!o){e.classList.remove('on');return}e.classList.remove('on');e.className=o.cut?'cut':'';void e.offsetWidth;e.style.setProperty('--c',o.c||'#D9432F');e.innerHTML=(o.art?Art.img(o.art):'')+`<p class="two">${T(o.z,o.k)}</p>`;e.classList.toggle('long',o.z.replace(/<[^>]+>/g,'').length>17);e.classList.add('on')},d=>{if(SD)SD.duck(d);if(own)own.volume=mus.v*(d?.35:1)},(l,v,then)=>v.length&&sd()?SD.vox(l,v,then):null);CA.mode(mus.vo);
 const voiceName=(x,l,solo)=>{                                    // a Chinese voice cannot read Hangul, a Korean one cannot read Chinese: then the place is said
   if(team()&&!solo)return TEAM[x][l==='z'?0:1];const p=S.players.find(p=>p.id===x),r=S.rank.indexOf(team()?p&&p.tm:x)+1;if(!p)return'';if(p.bot&&/^电脑/.test(p.n))return p.n.replace('电脑',l==='z'?'电脑':'컴퓨터');
@@ -304,13 +304,15 @@ function commentate(){
   C.rk=Object.fromEntries(L.map((x,i)=>[x,i]));
 }
 // ---------- sound on the big screen: the built-in music in layers, the teacher's own file, or none
-let SD=null,own=null;const sd=()=>SD||(ctx()?SD=Sound(AC,['sfx','vox_zh','vox_ko','bgm','hot','fever','win']):null),fx=(n,v,r)=>{if(sd())SD.fx(n,v,r)};
-addEventListener('pointerdown',()=>{if(sd())SD.volume(mus.v)},{once:true});
+let SD=null,own=null;const sd=()=>SD||(ctx()?SD=Sound(AC,['join','lobby','sfx','vox_zh','vox_ko','bgm','hot','fever','win']):null),fx=(n,v,r)=>{if(sd())SD.fx(n,v,r)};
+let lbAt=0;{const f=()=>{lbAt=Date.now();removeEventListener('pointerdown',f);removeEventListener('keydown',f);if(sd())SD.volume(mus.v);lbShow()};addEventListener('pointerdown',f);addEventListener('keydown',f)}
+function lbShow(){const r=SD&&AC.state==='running';$('lbb').innerHTML=!r?'♪ 点一下开始音乐 눌러서 음악 켜기':mus.lx?'♪ 音乐 음악':'✕ 音乐已关 음악 꺼짐';$('lbb').setAttribute('aria-pressed',!!(r&&mus.lx));$('lbv').hidden=!r||!mus.lx}
+$('lbb').onclick=()=>{if(Date.now()-lbAt<700&&mus.lx||!SD||AC.state!=='running'){sd();ctx();mus.lx=1}else mus.lx=mus.lx?0:1;musKeep();lbShow();musicStep()};$('lbv').value=mus.lv*100;$('lbv').oninput=e=>{mus.lv=e.target.value/100;musKeep();musicStep()};lbShow();setInterval(lbShow,700);
 const musKeep=()=>{try{localStorage.setItem('turtle-music',JSON.stringify(mus))}catch(e){}};
 function musicOn(){if(mus.k===1&&sd()){SD.volume(mus.v);SD.start()}if(mus.k===2&&own&&own.paused){own.currentTime=0;own.volume=mus.v;own.play().catch(()=>{})}}
 function musicOff(){if(SD)SD.stop();if(own)own.pause()}
 function musicStep(){
-  const run=S.phase==='race'&&now()>=S.startAt;if(!run){if(SD&&SD.on||own&&!own.paused)musicOff();return}
+  if(SD)SD.lobby(S.phase==='lobby'&&mus.lx?mus.lv:0);const run=S.phase==='race'&&now()>=S.startAt;if(!run){if(SD&&SD.on||own&&!own.paused)musicOff();return}
   if(mus.k===1&&!(SD&&SD.on)||mus.k===2&&own&&own.paused)musicOn();if(SD&&SD.on){const f=S.rank[0],o=team()?f:S.players.find(p=>p.id===f),q=o==null?0:pos(o),x=rexP(S,now())!=null;SD.hot(x?Math.round((.35+.65*heat)*10)/10:0);SD.rate(q>=1-1/S.N&&q<1&&S.N>2?1.045:1)}
 }
 $('mus').value=mus.k;$('vl').value=mus.v*100;$('vl').oninput=e=>{mus.v=e.target.value/100;if(SD)SD.volume(mus.v);if(own)own.volume=mus.v;musKeep()};

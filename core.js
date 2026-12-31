@@ -636,6 +636,8 @@ const Art=(()=>{
     img:n=>`<img class="pz" alt="" src="art/${n}.webp">`,rex:'<span class="rx2"></span>'};
 })();
 const ARTCSS=`.tr2,.rx2{display:block;background-size:200% 100%;background-repeat:no-repeat;animation:fr2 .3s steps(2) infinite}.tr2{aspect-ratio:201/170}.rx2{aspect-ratio:365/340;background-image:url(art/rex_run.webp);animation-duration:.34s}@keyframes fr2{to{background-position:200% 0}}.pz{display:block;object-fit:contain}`;
+// recorded lines of the commentator: [start, length] in art/vox_zh.mp3 and art/vox_ko.mp3, line 1 to 41
+const VOX={"ko":[[0.05,0.55],[0.87,0.675],[1.815,0.775],[2.86,0.845],[3.975,0.475],[4.72,0.525],[5.515,0.585],[6.37,0.815],[7.455,2.07],[9.795,1.66],[11.725,1.725],[13.72,2.105],[16.095,1.31],[17.675,0.985],[18.93,1.405],[20.605,1.335],[22.21,1.695],[24.175,1.48],[25.925,1.65],[27.845,1.49],[29.605,0.915],[30.79,1.025],[32.085,0.805],[33.16,1.36],[34.79,1.46],[36.52,1.235],[38.025,0.935],[39.23,2.415],[41.915,0.855],[43.04,1.75],[45.06,2.1],[47.43,0.985],[48.685,0.815],[49.77,0.875],[50.915,0.845],[52.03,1.35],[53.65,1.925],[55.845,1.845],[57.96,1.155],[59.385,0.705],[60.36,1.775]],"zh":[[0.05,0.565],[0.885,0.595],[1.75,0.625],[2.645,0.555],[3.47,0.595],[4.335,0.685],[5.29,0.675],[6.235,0.545],[7.05,2.055],[9.375,1.285],[10.93,2.025],[13.225,1.715],[15.21,1.705],[17.185,0.915],[18.37,1.235],[19.875,0.845],[20.99,1.755],[23.015,1.385],[24.67,1.715],[26.655,1.505],[28.43,0.925],[29.625,1.035],[30.93,0.685],[31.885,2.045],[34.2,2.025],[36.495,1.165],[37.93,0.865],[39.065,2.025],[41.36,0.885],[42.515,2.135],[44.92,1.815],[47.005,1.385],[48.66,0.805],[49.735,0.935],[50.94,0.825],[52.035,1.535],[53.84,1.385],[55.495,1.775],[57.54,1.045],[58.855,0.795],[59.92,1.62]]};
 // ---------- sound: effects from one file, music in layers that run together
 const SFX={roar:[0,2.65],roar2:[3,1.7],step:[6,.95],bite:[8,.9],whoosh:[10,1.1],sting:[12,2.57],boom:[15,2.15],heart:[18,.77],go:[20,2.35],dizzy:[23,1.4]};
 function Sound(ac,names){
@@ -661,44 +663,47 @@ function Sound(ac,names){
     },
     win(){one('win',G.win,ac.currentTime+.05)},
     fx(n,v=1,r=1){if(!buf.sfx||!SFX[n])return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf.sfx;s.playbackRate.value=r;g.gain.value=v;s.connect(g).connect(fx);s.start(ac.currentTime+.005,SFX[n][0],SFX[n][1])},
+    // recorded lines one after another; answers a function that stops them, or null when the file is not there
+    vox(l,list,done){const b=buf['vox_'+l];if(!b||ac.state!=='running'||!list.length)return null;let t=ac.currentTime+.03;const a=list.map(i=>{const[o,d]=VOX[l][i-1],s=ac.createBufferSource();s.buffer=b;s.connect(out);s.start(t,Math.max(0,o-.015),d+.03);t+=d+.02;return s}),tm=setTimeout(done,(t-ac.currentTime)*1000+40);return()=>{clearTimeout(tm);a.forEach(s=>{try{s.stop()}catch(e){}})}},
     duck(d){to(duck.gain,d?.34:1,d?.07:.3)},volume(v){vol=v;to(mus.gain,v,.05)},fxVolume(v){to(fx.gain,v,.05)},wait:()=>Promise.all(Object.values(got))
   };
 }
-// ---------- the commentator speaks with the voices of the computer, Chinese first, then Korean
+// ---------- the commentator: recorded lines, Chinese first, then Korean. Without the files the voices of the computer read the text
 const HAN=/[\u4e00-\u9fff]/,HANGUL=/[\uac00-\ud7a3\u3131-\u318e]/;
-function Caster(show,duck){
-  const ss=window.speechSynthesis;let mode=1,V={},cur=null,next=null,tm=0;
-  const pickV=()=>{if(!ss)return;const l=ss.getVoices(),f=(re,...pre)=>{const q=l.filter(v=>re.test(v.lang.replace('_','-')));for(const p of pre){const x=q.find(v=>p.test(v.name));if(x)return x}return q[0]||null};V={z:f(/^(zh-CN|cmn)/i,/enhanced|premium|优化|高品质/i,/tingting|婷婷|xiaoxiao|yunxi|普通话/i)||f(/^zh/i),k:f(/^ko/i,/enhanced|premium|향상|고품질/i,/yuna|유나|sunhi|injoon|한국/i)}};
+function Caster(show,duck,rec=()=>null){
+  const ss=window.speechSynthesis;let mode=1,V={},cur=null,next=null,tm=0,halt=null;const hush=()=>{if(halt)halt();halt=null;if(ss)ss.cancel()};
+  const pickV=()=>{if(!ss)return;const l=ss.getVoices(),f=(re,...pre)=>{const q=l.filter(v=>re.test(v.lang.replace('_','-')));for(const p of pre){const x=q.find(v=>p.test(v.name));if(x)return x}return q[0]||null};V={z:f(/^(zh-CN|cmn)/i,/enhanced|premium|优化|高品质|高音质|향상|고품질|고음질|프리미엄/i,/tingting|婷婷|xiaoxiao|yunxi|普通话/i)||f(/^zh/i),k:f(/^ko/i,/enhanced|premium|향상|고품질|고음질|프리미엄/i,/yuna|유나|sunhi|injoon|한국/i)}};
   if(ss){pickV();ss.onvoiceschanged=pickV}
-  const speak=(text,v,rate,then)=>{const u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=rate;u.pitch=1.120;u.volume=1;let d=false;const end=()=>{if(d)return;d=true;clearTimeout(g);then()};u.onend=u.onerror=end;const g=setTimeout(end,7000);ss.speak(u)};
+  const speak=(text,v,rate,then)=>{const u=new SpeechSynthesisUtterance(text);u.voice=v;u.lang=v.lang;u.rate=rate;u.pitch=1.050;u.volume=1;let d=false;const end=()=>{if(d)return;d=true;clearTimeout(g);then()};u.onend=u.onerror=end;const g=setTimeout(end,7000);ss.speak(u)};
   function play(o){
-    cur=o;show(o);clearTimeout(tm);const hold=o.hold||1900,at=Date.now(),l=[];if(ss&&mode){if(mode!==3&&V.z)l.push([o.zs||o.z,V.z,1.280]);if(mode!==2&&V.k)l.push([o.ks||o.k,V.k,1.320])}
+    cur=o;show(o);clearTimeout(tm);const hold=o.hold||1900,at=Date.now(),l=mode?[mode!==3&&['zh',o.zs||o.z,V.z,1.100],mode!==2&&['ko',o.ks||o.k,V.k,1.150]].filter(Boolean):[];
     const fin=()=>{if(cur!==o)return;const w=Math.max(0,hold-(Date.now()-at));tm=setTimeout(()=>{if(cur!==o)return;cur=null;duck(false);show(null);const n=next;next=null;if(n&&Date.now()-n.at<n.ttl)play(n)},w)};
-    if(!l.length){fin();return}duck(true);const run=i=>{if(cur!==o)return;if(i>=l.length)return fin();speak(...l[i],()=>run(i+1))};run(0);
+    if(!l.length){fin();return}duck(true);const run=i=>{if(cur!==o)return;if(i>=l.length)return fin();const[q,t,v,sp]=l[i],then=()=>{halt=null;run(i+1)};halt=rec(q,o.v||[],then);if(!halt){if(ss&&v)speak(t,v,sp,then);else then()}};run(0);
   }
   return{
     // p: importance. A more important line cuts in; otherwise it waits for a moment or is dropped
-    say(o){o={p:1,ttl:3500,...o,at:Date.now()};if(!cur)return play(o);if(o.p>cur.p||o.p===cur.p&&o.p>=4){cur=null;if(ss)ss.cancel();play(o);return}if(!next||o.p>=next.p)next=o},
-    mode(m){mode=m;if(!m&&ss)ss.cancel()},stop(){cur=next=null;if(ss)ss.cancel();clearTimeout(tm);duck(false);show(null)},get busy(){return!!cur},get voices(){return[V.z&&V.z.name,V.k&&V.k.name]}
+    say(o){o={p:1,ttl:3500,...o,at:Date.now()};if(!cur)return play(o);if(o.p>cur.p||o.p===cur.p&&o.p>=4){cur=null;hush();play(o);return}if(!next||o.p>=next.p)next=o},
+    mode(m){mode=m;if(!m)hush()},stop(){cur=next=null;hush();clearTimeout(tm);duck(false);show(null)},get busy(){return!!cur},get voices(){return[V.z&&V.z.name,V.k&&V.k.name]}
   };
 }
 const one=a=>a[Math.floor(Math.random()*a.length)];
-// w = {z,k: shown names, zs,ks: names that the voice can read}
-const LINES={
-  rex5:()=>['大家小心！五秒后霸王龙来了！','조심하세요! 5초 뒤 티라노가 나타납니다!'],
-  rex:()=>one([['霸王龙来了！快跑！','티라노사우루스 출현! 도망쳐!'],['地面在震动！霸王龙冲过来了！','땅이 울립니다! 티라노가 달려옵니다!']]),
-  near:w=>one([[`霸王龙就在${w.z}身后！快跑！`,`티라노가 ${w.k} 바로 뒤까지 왔습니다! 도망쳐!`],[`${w.z}危险！马上就要被咬到了！`,`${w.k} 위험합니다! 곧 잡힙니다!`],[`${w.z}，别回头，快跑！`,`${w.k}, 뒤돌아보지 말고 달려!`]]),
-  eat:(w,n)=>n?[`${w.z}等${n+1}个被吃掉了！`,`${w.k} 외 ${n}마리가 잡아먹혔습니다!`]:one([[`啊！${w.z}被吃掉了！`,`아! ${w.k}, 잡아먹혔습니다!`],[`${w.z}没能逃掉！`,`${w.k}, 끝내 도망치지 못했습니다!`]]),
-  lead:w=>one([[`逆转！${w.z}冲到第一名！`,`역전! ${w.k}, 1등으로 올라섭니다!`],[`大逆转！现在领先的是${w.z}！`,`대역전! 이제 선두는 ${w.k}!`],[`${w.z}超过去了！第一名换人！`,`${w.k}, 제쳤습니다! 1등이 바뀝니다!`]]),
-  pass:(w,r)=>one([[`${w.z}升到第${r}名！`,`${w.k}, ${r}등으로 올라섭니다!`],[`${w.z}追上来了！现在第${r}名！`,`${w.k}, 치고 올라옵니다! 이제 ${r}등!`]]),
-  chase:(a,b)=>one([[`${b.z}追击！离第一名只差一点点！`,`${b.k} 추격! 1등이 코앞입니다!`],[`${b.z}紧追${a.z}！差距越来越小！`,`${b.k}, ${a.k} 맹추격! 차이가 줄어듭니다!`],[`${a.z}，后面有人追上来了！`,`${a.k}, 바로 뒤에 추격자가 있습니다!`]]),
-  even:(a,b)=>one([[`${a.z}和${b.z}几乎并排！`,`${a.k}, ${b.k} 막상막하!`],['难分胜负！谁会先冲出去？','누가 먼저 치고 나갈까요? 숨 막히는 접전입니다!']]),
-  table:l=>[l.map((w,i)=>`第${'一二三'[i]}名，${w.z}！`).join(''),l.map((w,i)=>`${i+1}등 ${w.k}!`).join(' ')],
-  half:w=>[`已经跑了一半！领先的是${w.z}！`,`벌써 절반! 선두는 ${w.k}!`],
-  last:w=>one([[`${w.z}进入最后一小节！大海就在眼前！`,`${w.k}, 마지막 마디! 바다가 눈앞입니다!`],[`最后冲刺！${w.z}能守住第一吗？`,`마지막 스퍼트! ${w.k}, 1등을 지킬 수 있을까요?`]]),
-  fin:(w,r)=>r===1?[`${w.z}第一名！冲进大海！`,`${w.k}, 1등으로 골인!`]:[`${w.z}第${r}名到达！`,`${w.k}, ${r}등으로 도착!`],
-  fever:()=>one([['狂热时间！快摇鼠标！','피버 타임! 마우스를 흔들어!'],['机会来了！全力摇晃鼠标！','기회가 왔습니다! 온 힘을 다해 흔드세요!']]),
-  king:(w,ko)=>[`摇得最快的是${w.z}！`+(ko?'霸王龙晕倒了！':''),`가장 빨리 흔든 건 ${w.k}!`+(ko?' 티라노가 기절했습니다!':'')],
-  go:()=>['出发！','출발!'],
-  win:w=>[`冠军是，${w.z}！恭喜！`,`우승은 ${w.k}! 축하합니다!`]
+// w = {z,k: shown name, v: clips that say the name (team names only)}. Each line: [Chinese, Korean, clips]; the numbers are the lines of the script
+const NM=w=>[`${w.z}！`,`${w.k}! `],LINES={
+  rex5:()=>['大家小心！五秒后霸王龙来了！','조심하세요! 5초 뒤 티라노가 나타납니다!',[9]],
+  rex:()=>one([['霸王龙来了！快跑！','티라노사우루스 출현! 도망쳐!',[10]],['地面在震动！霸王龙冲过来了！','땅이 울립니다! 티라노가 달려옵니다!',[11]]]),
+  near:w=>who1(w,one([['霸王龙就在身后！快跑！','티라노가 바로 뒤까지 왔습니다! 도망쳐!',[12]],['危险！马上就要被咬到了！','위험합니다! 곧 잡힙니다!',[13]],['别回头，快跑！','뒤돌아보지 말고 달려!',[14]]])),
+  eat:(w,n)=>n?['好几只一起被吃掉了！','여러 마리가 한꺼번에 잡아먹혔습니다!',[17]]:who1(w,one([['啊！被吃掉了！','아! 잡아먹혔습니다!',[15]],['没能逃掉！','끝내 도망치지 못했습니다!',[16]]])),
+  lead:w=>who1(w,one([['逆转！冲到第一名！','역전! 1등으로 올라섭니다!',[18]],['大逆转！第一名换人了！','대역전! 1등이 바뀝니다!',[19]],['超过去了！现在领先！','제쳤습니다! 이제 선두입니다!',[20]]])),
+  pass:(w,r)=>who1(w,one([r===2?['升到第二名！','2등으로 올라섭니다!',[21]]:['升到第三名！','3등으로 올라섭니다!',[22]],['追上来了！','치고 올라옵니다!',[23]]])),
+  chase:(a,b)=>one([who1(b,['追击！离第一名只差一点点！','추격! 1등이 코앞입니다!',[24]]),who1(b,['紧追不放！差距越来越小！','맹추격! 차이가 줄어듭니다!',[25]]),who1(a,['后面有人追上来了！','바로 뒤에 추격자가 있습니다!',[26]])]),
+  even:(a,b)=>one([[`${a.z}，${b.z}！几乎并排！`,`${a.k}, ${b.k}! 막상막하입니다!`,[...a.v,...b.v,27]],['难分胜负！谁会先冲出去？','누가 먼저 치고 나갈까요? 숨 막히는 접전입니다!',[28]]]),
+  table:l=>[l.map((w,i)=>`第${'一二三'[i]}名，${w.z}！`).join(''),l.map((w,i)=>`${i+1}등 ${w.k}!`).join(' '),l.flatMap((w,i)=>[5+i,...w.v])],
+  half:w=>[`已经跑了一半！第一名，${w.z}！`,`벌써 절반입니다! 1등 ${w.k}!`,w.v.length?[29,5,...w.v]:[29]],
+  last:w=>who1(w,one([['最后一小节！大海就在眼前！','마지막 마디! 바다가 눈앞입니다!',[30]],['最后冲刺！能守住第一吗？','마지막 스퍼트! 1등을 지킬 수 있을까요?',[31]]])),
+  fin:(w,r)=>who1(w,r===1?['第一名！冲进大海！','1등으로 골인!',[32]]:r<4?[`第${'二三'[r-2]}名到达！`,`${r}등으로 도착!`,[31+r]]:[`第${r}名到达终点！`,`${r}등으로 도착했습니다!`,[35]]),
+  fever:()=>one([['狂热时间！快摇起来！','피버 타임! 빨리 흔드세요!',[36]],['机会来了！全力摇！','기회가 왔습니다! 온 힘을 다해 흔드세요!',[37]]]),
+  king:(w,ko)=>[`${w.z}！摇得最快！太厉害了！`+(ko?'霸王龙晕倒了！':''),`${w.k}! 가장 빨리 흔들었습니다!`+(ko?' 티라노가 기절했습니다!':' 대단합니다!'),ko?[38,39]:[38]],
+  go:()=>['出发！','출발!',[8]],
+  win:w=>[`比赛结束！冠军诞生了！恭喜${w.z}！`,`경기 종료! 우승은 ${w.k}! 축하합니다!`,[40,41,...w.v]]
 };
+function who1(w,l){return[NM(w)[0]+l[0],NM(w)[1]+l[1],[...w.v,...l[2]]]}

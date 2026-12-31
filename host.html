@@ -273,14 +273,14 @@ function fevShow(){
 }
 // ---------- the commentator
 let mus={k:1,v:.7,vo:1};try{mus={...mus,...JSON.parse(localStorage.getItem('turtle-music'))};if(mus.k===2)mus.k=1}catch(e){}
-const CA=Caster(o=>{const e=$('say');if(!o){e.classList.remove('on');return}e.classList.remove('on');e.className=o.cut?'cut':'';void e.offsetWidth;e.style.setProperty('--c',o.c||'#D9432F');e.innerHTML=(o.art?Art.img(o.art):'')+`<p class="two">${T(o.z,o.k)}</p>`;e.classList.toggle('long',o.z.replace(/<[^>]+>/g,'').length>17);e.classList.add('on')},d=>{if(SD)SD.duck(d);if(own)own.volume=mus.v*(d?.35:1)});CA.mode(mus.vo);
+const CA=Caster(o=>{const e=$('say');if(!o){e.classList.remove('on');return}e.classList.remove('on');e.className=o.cut?'cut':'';void e.offsetWidth;e.style.setProperty('--c',o.c||'#D9432F');e.innerHTML=(o.art?Art.img(o.art):'')+`<p class="two">${T(o.z,o.k)}</p>`;e.classList.toggle('long',o.z.replace(/<[^>]+>/g,'').length>17);e.classList.add('on')},d=>{if(SD)SD.duck(d);if(own)own.volume=mus.v*(d?.35:1)},(l,v,then)=>v.length&&sd()?SD.vox(l,v,then):null);CA.mode(mus.vo);
 const voiceName=(x,l,solo)=>{                                    // a Chinese voice cannot read Hangul, a Korean one cannot read Chinese: then the place is said
   if(team()&&!solo)return TEAM[x][l==='z'?0:1];const p=S.players.find(p=>p.id===x),r=S.rank.indexOf(team()?p&&p.tm:x)+1;if(!p)return'';if(p.bot&&/^电脑/.test(p.n))return p.n.replace('电脑',l==='z'?'电脑':'컴퓨터');
   const s=p.n.replace(new RegExp(l==='z'?HANGUL:HAN,'g'),'').trim();return/[a-z\u4e00-\u9fff\uac00-\ud7a3]/i.test(s)?s.toLowerCase():team()?TEAM[p.tm][l==='z'?0:1]+(l==='z'?'的队员':' 선수'):l==='z'?`第${r}名的海龟`:`${r}등 거북이`;
 };
 function cast(key,who,o={},...rest){
-  const tk=who.map((x,i)=>({z:`<${i}z>`,k:`<${i}k>`})),l=key==='table'?LINES.table(tk):LINES[key](...tk,...rest),sub=(t,f)=>t.replace(/<(\d)([zk])>/g,(m,i,q)=>f(who[i],q)),seen3=(x,q)=>{if(!o.solo||!team())return who3(x)[q];const p=S.players.find(p=>p.id===x);return p?esc(p.n):''};
-  CA.say({...o,z:sub(l[0],seen3),k:sub(l[1],seen3),zs:sub(l[0],(x,q)=>voiceName(x,q,o.solo)),ks:sub(l[1],(x,q)=>voiceName(x,q,o.solo))});
+  const tk=who.map((x,i)=>({z:`<${i}z>`,k:`<${i}k>`,v:team()&&!o.solo?[+x+1]:[]})),l=key==='table'?LINES.table(tk):LINES[key](...tk,...rest),sub=(t,f)=>t.replace(/<(\d)([zk])>/g,(m,i,q)=>f(who[i],q)),seen3=(x,q)=>{if(!o.solo||!team())return who3(x)[q];const p=S.players.find(p=>p.id===x);return p?esc(p.n):''};
+  CA.say({...o,v:l[2],z:sub(l[0],seen3),k:sub(l[1],seen3),zs:sub(l[0],(x,q)=>voiceName(x,q,o.solo)),ks:sub(l[1],(x,q)=>voiceName(x,q,o.solo))});
 }
 let C=null;                                                    // what has been said so far in this race
 function commentate(){
@@ -304,7 +304,7 @@ function commentate(){
   C.rk=Object.fromEntries(L.map((x,i)=>[x,i]));
 }
 // ---------- sound on the big screen: the built-in music in layers, the teacher's own file, or none
-let SD=null,own=null;const sd=()=>SD||(ctx()?SD=Sound(AC,['sfx','bgm','hot','fever','win']):null),fx=(n,v,r)=>{if(sd())SD.fx(n,v,r)};
+let SD=null,own=null;const sd=()=>SD||(ctx()?SD=Sound(AC,['sfx','vox_zh','vox_ko','bgm','hot','fever','win']):null),fx=(n,v,r)=>{if(sd())SD.fx(n,v,r)};
 addEventListener('pointerdown',()=>{if(sd())SD.volume(mus.v)},{once:true});
 const musKeep=()=>{try{localStorage.setItem('turtle-music',JSON.stringify(mus))}catch(e){}};
 function musicOn(){if(mus.k===1&&sd()){SD.volume(mus.v);SD.start()}if(mus.k===2&&own&&own.paused){own.currentTime=0;own.volume=mus.v;own.play().catch(()=>{})}}
@@ -314,7 +314,7 @@ function musicStep(){
   if(mus.k===1&&!(SD&&SD.on)||mus.k===2&&own&&own.paused)musicOn();if(SD&&SD.on){const f=S.rank[0],o=team()?f:S.players.find(p=>p.id===f),q=o==null?0:pos(o),x=rexP(S,now())!=null;SD.hot(x?Math.round((.35+.65*heat)*10)/10:0);SD.rate(q>=1-1/S.N&&q<1&&S.N>2?1.045:1)}
 }
 $('mus').value=mus.k;$('vl').value=mus.v*100;$('vl').oninput=e=>{mus.v=e.target.value/100;if(SD)SD.volume(mus.v);if(own)own.volume=mus.v;musKeep()};
-document.querySelectorAll('.vo').forEach(v=>{v.value=mus.vo;v.onchange=e=>{mus.vo=+e.target.value;document.querySelectorAll('.vo').forEach(x=>x.value=mus.vo);CA.mode(mus.vo);musKeep();sd();if(S.phase==='lobby')CA.say({z:'解说准备好了！',k:'중계 준비 완료!',p:4,c:'#0F7F9C'})}});
+document.querySelectorAll('.vo').forEach(v=>{v.value=mus.vo;v.onchange=e=>{mus.vo=+e.target.value;document.querySelectorAll('.vo').forEach(x=>x.value=mus.vo);CA.mode(mus.vo);musKeep();sd();if(S.phase==='lobby'){const n=one([[18,'逆转！冲到第一名！','역전! 1등으로 올라섭니다!'],[10,'霸王龙来了！快跑！','티라노사우루스 출현! 도망쳐!'],[24,'追击！离第一名只差一点点！','추격! 1등이 코앞입니다!']]);SD&&SD.wait().then(()=>CA.say({z:n[1],k:n[2],v:[n[0]],p:4,c:'#0F7F9C'}))}}});
 $('mus').onchange=e=>{mus.k=+e.target.value;if(mus.k===2)$('mf').click();musKeep()};
 $('mf').oncancel=()=>{if(!own){mus.k=1;$('mus').value=1;musKeep()}};
 $('mf').onchange=e=>{const f=e.target.files[0];if(!f)return;if(own)URL.revokeObjectURL(own.src);own=new Audio(URL.createObjectURL(f));own.loop=true;$('mus').options[1].textContent='♪ '+f.name.slice(0,24);e.target.value=''};
